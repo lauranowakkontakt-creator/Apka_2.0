@@ -4,7 +4,7 @@ import { writeBatch } from '../../utils/zapis'
 import { format } from 'date-fns'
 import { db } from '../../firebase/config'
 import { CatIcon, IconClose, IconCheck, IconFlame, IconStar } from '../Icons'
-import { freshStartSummary, isOptionalHabit, habitDoneDates } from '../../utils/habitLogic'
+import { freshStartSummary, freshStartEndDate, isOptionalHabit, habitDoneDates } from '../../utils/habitLogic'
 import { habitPeriodLabel } from '../../utils/habitStats'
 import HabitTimeline from './HabitTimeline'
 import { toast } from '../Toast'
@@ -16,8 +16,8 @@ import { toast } from '../Toast'
 // pracy znikają z listy dnia bez jednego podsumowania. To, co tu widać, zostaje
 // potem w „Ukończone i archiwum" — nic nie jest kasowane.
 //
-// Zamknięcie to endDate = dziś, czyli dokładnie to samo, co „Ukończ nawyk" przy
-// pojedynczej pozycji. Każdy da się później wznowić.
+// Zamknięcie to endDate = wczoraj (freshStartEndDate), żeby nawyki zeszły z listy
+// od razu; jeśli były dziś odhaczane, ostatnim dniem zostaje dziś. Każdy da się później wznowić.
 export default function HabitFreshStart({ user, habits = [], pauses = [], onClose }) {
   const [wybrane, setWybrane] = useState(() => new Set(habits.map(h => h.id)))
   const [zapis, setZapis] = useState(false)
@@ -39,10 +39,12 @@ export default function HabitFreshStart({ user, habits = [], pauses = [], onClos
       const dzis = format(new Date(), 'yyyy-MM-dd')
       const batch = writeBatch(db)
       for (const h of doZamkniecia) {
-        batch.update(doc(db, 'users', user.uid, 'habits', h.id), { endDate: dzis })
+        batch.update(doc(db, 'users', user.uid, 'habits', h.id), { endDate: freshStartEndDate(h, dzis) })
       }
       await batch.commit()
-      toast.success(`Zamknięte: ${doZamkniecia.length}. Znajdziesz je w „Ukończone i archiwum".`)
+      const dzisiejsze = doZamkniecia.filter(h => freshStartEndDate(h, dzis) >= dzis).length
+      toast.success(`Zamknięte: ${doZamkniecia.length}. Znajdziesz je w „Ukończone i archiwum".` +
+        (dzisiejsze > 0 ? ` ${dzisiejsze} z dzisiejszym odhaczeniem zejdzie z listy od jutra.` : ''))
       onClose()
     } catch {
       setZapis(false)

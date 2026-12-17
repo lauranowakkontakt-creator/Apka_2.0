@@ -8,7 +8,7 @@ import { isPausedDay, isHabitDue, getStreak, getBestStreak, toggleStepDone, isCh
   dayProgress, isDayComplete, formatAmount, amountShortLabel, amountTotals, unitMeta,
   HABIT_UNITS, freshStartSummary, isOptionalActiveOn, optionalDayScore,
   amountStep, nextAmount, amountStats, amountOver, lastTrace, byRecentlyClosed,
-  habitDoneDates } from '../src/utils/habitLogic.js'
+  habitDoneDates, freshStartEndDate } from '../src/utils/habitLogic.js'
 
 test('byRoutineOrder: sortuje wg order, remis wg createdAt', () => {
   const a = { id: 'a', order: 2 }, b = { id: 'b', order: 0 }, c = { id: 'c', order: 1 }
@@ -1036,4 +1036,10 @@ test('liczbaZPola — puste pole to zero, bez wiodącego zera', () => {
   assert.equal(liczbaZPola('2,5'), 2.5)
   assert.equal(liczbaZPola('abc'), 0)
   assert.equal(liczbaZPola('-3'), 0)
+})
+
+test('freshStartEndDate: konczy wczoraj, ale nie ucina historii', () => {
+  assert.equal(freshStartEndDate({ completedDates: ['2026-03-01'] }, '2026-03-10'), '2026-03-09')
+  assert.equal(freshStartEndDate({ completedDates: ['2026-03-10'] }, '2026-03-10'), '2026-03-10', 'odhaczony dzis')
+  assert.equal(freshStartEndDate({ startDate: '2026-03-10' }, '2026-03-10'), '2026-03-10', 'start dzis')
 })

@@ -527,6 +527,20 @@ export function amountShortLabel(current, target, unit) {
   return `${c}/${t} ${short}`
 }
 
+// Data zakończenia przy „zacznij od nowa". Dzień z endDate to OSTATNI dzień
+// nawyku, więc endDate = dziś zostawiało go na liście dnia do jutra i wyglądało,
+// jakby nic się nie zamknęło. Dlatego kończymy wczoraj — ale nigdy przed
+// startem ani przed ostatnim odhaczeniem, żeby nie uciąć historii (wtedy
+// nawyk schodzi z listy dopiero jutro).
+export function freshStartEndDate(habit, today = format(new Date(), 'yyyy-MM-dd')) {
+  let end = format(subDays(new Date(today + 'T12:00:00'), 1), 'yyyy-MM-dd')
+  if (habit?.startDate && habit.startDate > end) end = habit.startDate
+  const dates = habitDoneDates(habit)
+  const ostatnie = dates[dates.length - 1]
+  if (ostatnie && ostatnie > end) end = ostatnie > today ? today : ostatnie
+  return end
+}
+
 // Podsumowanie dorobku przed zamknięciem rozdziału („zacznij od nowa").
 // Zbiera to, co warto zobaczyć, zanim nawyki zejdą do ukończonych: ile tego
 // było, jak długo trwało i jaki był najlepszy ciąg. Liczby biorą się z całej

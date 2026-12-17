@@ -638,7 +638,7 @@ test('Zacznij od nowa: najpierw dorobek, potem zamkniecie', () => {
 
   // Zamkniecie to endDate = dzis, czyli to samo co "Ukoncz nawyk" — zadnego
   // kasowania i kazdy da sie wznowic.
-  assert.match(fresh, /batch\.update\(doc\(db, 'users', user\.uid, 'habits', h\.id\), \{ endDate: dzis \}\)/)
+  assert.match(fresh, /batch\.update\(doc\(db, 'users', user\.uid, 'habits', h\.id\), \{ endDate: freshStartEndDate\(h, dzis\) \}\)/)
   assert.ok(!/deleteDoc|archived: true/.test(fresh), 'zamkniecie nie moze kasowac ani archiwizowac')
   // Wybor jest po stronie uzytkownika — domyslnie wszystko, ale da sie odznaczyc.
   assert.match(fresh, /new Set\(habits\.map\(h => h\.id\)\)/)
