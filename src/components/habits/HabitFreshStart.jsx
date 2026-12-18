@@ -118,6 +118,12 @@ export default function HabitFreshStart({ user, habits = [], pauses = [], onClos
               <div style={{ fontSize: 9, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '.18em', textTransform: 'uppercase', marginBottom: 7 }}>
                 Co zamykasz ({doZamkniecia.length} z {habits.length})
               </div>
+              <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+                <button type="button" className="btn-outline" style={{ flex: 1 }}
+                  onClick={() => setWybrane(new Set(habits.map(h => h.id)))}>Zaznacz wszystkie</button>
+                <button type="button" className="btn-outline" style={{ flex: 1 }}
+                  onClick={() => setWybrane(new Set())}>Odznacz wszystkie</button>
+              </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 }}>
                 {habits.map(h => {
                   const zazn = wybrane.has(h.id)

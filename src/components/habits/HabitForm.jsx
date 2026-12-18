@@ -38,6 +38,8 @@ export default function HabitForm({ user, onClose, editData }) {
   const [freqDays, setFreqDays]   = useState(editData?.frequencyDays || [1,2,3,4,5,6,0])
   const [startDate, setStartDate] = useState(editData?.startDate || format(new Date(), 'yyyy-MM-dd'))
   const [hasEnd, setHasEnd]       = useState(!!editData?.endDate)
+  // Data „Ukończ nawyk”: puste = dziś. Pozwala zaznaczyć ukończenie wstecz.
+  const [dataUkonczenia, setDataUkonczenia] = useState('')
   const [endDate, setEndDate]     = useState(editData?.endDate || '')
   const [checklist, setChecklist] = useState(editData?.checklist || [])
   const [stepInput, setStepInput] = useState('')
@@ -127,13 +129,16 @@ export default function HabitForm({ user, onClose, editData }) {
   const handleFinish = async () => {
     const dzis = format(new Date(), 'yyyy-MM-dd')
     const skonczony = habitLifecycle(editData, dzis) === 'ended'
+    let koniec = dataUkonczenia && dataUkonczenia < dzis ? dataUkonczenia : dzis
+    if (editData.startDate && koniec < editData.startDate) koniec = editData.startDate
     await updateDoc(doc(db, 'users', user.uid, 'habits', editData.id), {
-      endDate: skonczony ? null : dzis,
+      endDate: skonczony ? null : koniec,
     })
     // Dzisiejszy dzień jest OSTATNIM dniem nawyku, nie pierwszym po nim — więc
     // z listy dnia schodzi dopiero jutro i dziś jeszcze da się go odhaczyć.
     // Bez tej informacji klik w „Ukończ" wygląda, jakby nic nie zrobił.
     if (skonczony) toast.success('Nawyk wrócił do codzienności.')
+    else if (koniec < dzis) toast.success('Nawyk ukończony z wybraną datą.')
     else toast.success('Nawyk ukończony. Dziś jest jego ostatnim dniem — z listy zejdzie od jutra.')
     onClose()
   }
@@ -363,6 +368,15 @@ export default function HabitForm({ user, onClose, editData }) {
           <button type="submit" className="btn-save" disabled={saving}>
             {saving ? 'Zapisywanie...' : editData ? 'Zapisz zmiany' : 'Dodaj nawyk'}
           </button>
+
+          {editData && !editData.archived && habitLifecycle(editData, format(new Date(), 'yyyy-MM-dd')) !== 'ended' && (
+            <div className="form-group" style={{ marginTop: 8 }}>
+              <label>Ukończ z datą (ostatni dzień nawyku)</label>
+              <input type="date" className="form-input" value={dataUkonczenia}
+                min={editData.startDate || undefined} max={format(new Date(), 'yyyy-MM-dd')}
+                onChange={e => setDataUkonczenia(e.target.value)} />
+            </div>
+          )}
 
           {editData && !editData.archived && (
             <button type="button" className="btn-outline" style={{ width: '100%', marginTop: 8 }}

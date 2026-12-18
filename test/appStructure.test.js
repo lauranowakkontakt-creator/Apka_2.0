@@ -524,7 +524,7 @@ test('Nawyk mozna ukonczyc jednym klikniecieem, bez grzebania w dacie', () => {
   assert.match(form, /Ukończ nawyk/)
   assert.match(form, /Wznów nawyk/, 'ukonczenie musi byc odwracalne')
   // Pod spodem to endDate, bo cykl zycia, archiwum i os czasu czytaja wlasnie ja.
-  assert.match(form, /endDate: skonczony \? null : dzis/)
+  assert.match(form, /endDate: skonczony \? null : koniec/)
   assert.ok(!/completed: true/.test(form), 'druga flaga rozjechalaby sie z endDate')
   // endDate = DZIS znaczy "dzis jest ostatnim dniem", wiec nawyk schodzi z listy
   // dopiero jutro. Bez komunikatu klik w "Ukoncz" wyglada, jakby nic nie zrobil.
