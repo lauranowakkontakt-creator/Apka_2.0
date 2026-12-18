@@ -238,7 +238,6 @@ export default function IntentionForm({ user, editData, personId, onClose, allIn
         <div className="pray-person-chips">
           <button type="button" className="chip" onClick={() => { setOd(TODAY()); setDoKiedy(plusDni(6)) }}>Tydzień</button>
           <button type="button" className="chip" onClick={() => { setOd(TODAY()); setDoKiedy(plusDni(29)) }}>Miesiąc</button>
-          <button type="button" className="chip" onClick={() => { setOd(TODAY()); setDoKiedy(plusDni(53)) }}>Nowenna pompejańska</button>
           {(od || doKiedy) && <button type="button" className="chip" onClick={() => { setOd(''); setDoKiedy('') }}>Bez dat</button>}
         </div>
         <p style={{ margin: 0, fontSize: 11, color: 'var(--text-muted)' }}>
