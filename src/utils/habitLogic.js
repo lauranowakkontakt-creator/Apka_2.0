@@ -532,7 +532,13 @@ export function amountShortLabel(current, target, unit) {
 // jakby nic się nie zamknęło. Dlatego kończymy wczoraj — ale nigdy przed
 // startem ani przed ostatnim odhaczeniem, żeby nie uciąć historii (wtedy
 // nawyk schodzi z listy dopiero jutro).
-export function freshStartEndDate(habit, today = format(new Date(), 'yyyy-MM-dd')) {
+export function freshStartEndDate(habit, today = format(new Date(), 'yyyy-MM-dd'), chosen = '') {
+  // Data wybrana przez użytkowniczkę wygrywa (np. skończyła 2 tygodnie temu, a
+  // zaznacza dopiero teraz) — tylko nie wcześniej niż start i nie w przyszłości.
+  if (chosen) {
+    const c = chosen > today ? today : chosen
+    return habit?.startDate && habit.startDate > c ? habit.startDate : c
+  }
   let end = format(subDays(new Date(today + 'T12:00:00'), 1), 'yyyy-MM-dd')
   if (habit?.startDate && habit.startDate > end) end = habit.startDate
   const dates = habitDoneDates(habit)

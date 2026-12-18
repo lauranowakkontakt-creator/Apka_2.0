@@ -1043,3 +1043,9 @@ test('freshStartEndDate: konczy wczoraj, ale nie ucina historii', () => {
   assert.equal(freshStartEndDate({ completedDates: ['2026-03-10'] }, '2026-03-10'), '2026-03-10', 'odhaczony dzis')
   assert.equal(freshStartEndDate({ startDate: '2026-03-10' }, '2026-03-10'), '2026-03-10', 'start dzis')
 })
+
+test('freshStartEndDate: wybrana data wygrywa, ale nie przed startem ani z przyszlosci', () => {
+  assert.equal(freshStartEndDate({ completedDates: ['2026-03-09'] }, '2026-03-20', '2026-03-05'), '2026-03-05')
+  assert.equal(freshStartEndDate({ startDate: '2026-03-08' }, '2026-03-20', '2026-03-01'), '2026-03-08')
+  assert.equal(freshStartEndDate({}, '2026-03-20', '2026-04-01'), '2026-03-20')
+})

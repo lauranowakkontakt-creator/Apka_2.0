@@ -21,6 +21,9 @@ import { toast } from '../Toast'
 export default function HabitFreshStart({ user, habits = [], pauses = [], onClose }) {
   const [wybrane, setWybrane] = useState(() => new Set(habits.map(h => h.id)))
   const [zapis, setZapis] = useState(false)
+  // Puste = automatycznie (wczoraj). Wybrana data to ostatni dzień nawyków.
+  const [dataKonca, setDataKonca] = useState('')
+  const dzisStr = format(new Date(), 'yyyy-MM-dd')
 
   const doZamkniecia = habits.filter(h => wybrane.has(h.id))
   const s = freshStartSummary(doZamkniecia, pauses)
@@ -39,10 +42,10 @@ export default function HabitFreshStart({ user, habits = [], pauses = [], onClos
       const dzis = format(new Date(), 'yyyy-MM-dd')
       const batch = writeBatch(db)
       for (const h of doZamkniecia) {
-        batch.update(doc(db, 'users', user.uid, 'habits', h.id), { endDate: freshStartEndDate(h, dzis) })
+        batch.update(doc(db, 'users', user.uid, 'habits', h.id), { endDate: freshStartEndDate(h, dzis, dataKonca) })
       }
       await batch.commit()
-      const dzisiejsze = doZamkniecia.filter(h => freshStartEndDate(h, dzis) >= dzis).length
+      const dzisiejsze = doZamkniecia.filter(h => freshStartEndDate(h, dzis, dataKonca) >= dzis).length
       toast.success(`Zamknięte: ${doZamkniecia.length}. Znajdziesz je w „Ukończone i archiwum".` +
         (dzisiejsze > 0 ? ` ${dzisiejsze} z dzisiejszym odhaczeniem zejdzie z listy od jutra.` : ''))
       onClose()
@@ -149,6 +152,19 @@ export default function HabitFreshStart({ user, habits = [], pauses = [], onClos
                     </button>
                   )
                 })}
+              </div>
+
+              <div style={{ marginBottom: 12 }}>
+                <div style={{ fontSize: 9, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '.18em', textTransform: 'uppercase', marginBottom: 7 }}>
+                  Kiedy skończyłaś? (ostatni dzień)
+                </div>
+                <input type="date" className="form-input" value={dataKonca} max={dzisStr}
+                  onChange={e => setDataKonca(e.target.value)} />
+                <p style={{ color: 'var(--text-muted)', fontSize: 11.5, margin: '6px 0 0' }}>
+                  {dataKonca
+                    ? 'Odhaczenia po tej dacie zostaną w historii, ale nie będą liczone do nawyku.'
+                    : 'Puste = od razu, czyli wczoraj. Wybierz datę, jeśli skończyłaś wcześniej.'}
+                </p>
               </div>
 
               <button className="btn-save" onClick={zamknij} disabled={zapis || doZamkniecia.length === 0}>
