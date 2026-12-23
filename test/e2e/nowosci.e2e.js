@@ -125,6 +125,22 @@ test('Kursy NBP: automat nie nadpisuje własnego kursu', async () => {
   await strona.close()
 })
 
+test('Kursy NBP pobrane w tle nie zamykają wypełnianego formularza', async () => {
+  const strona = await ctx.przegladarka.newPage({ viewport: KOMPUTER })
+  await strona.addInitScript(() => localStorage.setItem('mw_activeModule', 'budget'))
+  let odpowiedz
+  await strona.route('https://api.nbp.pl/**', r => { odpowiedz = () => r.fulfill({ json: [{ effectiveDate: '2026-12-22', rates: [{ code: 'EUR', mid: 4.2345 }] }], headers: { 'access-control-allow-origin': '*' } }) })
+  await strona.goto(ctx.adres)
+  await strona.locator('[title="Dodaj transakcję"]:visible').click()
+  const kwota = strona.locator('.modal input').first()
+  await kwota.fill('12')
+  await odpowiedz()
+  await strona.waitForFunction(() => JSON.parse(localStorage.getItem('app_fx_rates') || '{}').EUR === 4.2345)
+  await strona.waitForTimeout(300)
+  assert.equal(await kwota.inputValue(), '12')
+  await strona.close()
+})
+
 test('Zakończone nawyki mają własne statystyki', async () => {
   const { strona, bledy } = await otworzModul(ctx, 'habits')
   await strona.locator('[title="Więcej"]:visible').first().click()

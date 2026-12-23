@@ -47,6 +47,7 @@ import { useSynchronizujIkonyKategorii } from './utils/useSynchronizujIkony'
 import { useRegularPaymentsProcessor } from './utils/regularPayments'
 import { daneOsoby, odczytajOsobe, taSamaOsoba, zapamietajOsobe } from './utils/pamiecSesji'
 import { useNowaWersja } from './utils/nowaWersja'
+import { moznaPrzeladowac } from './utils/zmianaDnia'
 import { useBlokada } from './utils/useBlokada'
 import { useDzien } from './utils/useDzien'
 import { useKursyNBP } from './utils/useKursyNBP'
@@ -214,9 +215,15 @@ export default function App() {
     odswiezWalute(code)
     zapiszWaluteWBazie(user?.uid)
   }, [odswiezWalute, user?.uid])
-  // Zmiana z innego urządzenia: tylko odśwież (bez odsyłania z powrotem).
-  const walutaZBazy = useSynchronizujWalute(user?.uid, odswiezWalute)
-  useKursyNBP(walutaZBazy ? user?.uid : null, dzien, handleCurrencyChange)
+  // Zmiany, które przyszły same (inne urządzenie, kursy NBP), nie mogą zamknąć
+  // wypełnianego formularza — nowe kursy zadziałają wtedy przy następnym widoku.
+  const odswiezWTle = useCallback((code) => { if (moznaPrzeladowac(document)) odswiezWalute(code) }, [odswiezWalute])
+  const poKursachNBP = useCallback((code) => {
+    odswiezWTle(code)
+    zapiszWaluteWBazie(user?.uid)
+  }, [odswiezWTle, user?.uid])
+  const walutaZBazy = useSynchronizujWalute(user?.uid, odswiezWTle)
+  useKursyNBP(walutaZBazy ? user?.uid : null, dzien, poKursachNBP)
 
   useEffect(() => {
     const timeout = setTimeout(() => setLoading(false), 8000)

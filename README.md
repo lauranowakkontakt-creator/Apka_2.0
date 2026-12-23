@@ -44,7 +44,7 @@ serwerem.
 | `npm run lokalnie` | **emulatory + apka** — tak pracujemy na co dzień |
 | `npm run emulatory` | same emulatory (np. do `npm run preview`) |
 | `npm run demo` | **tryb demo** — apka z losowymi danymi, bez Firebase i bez Javy (patrz niżej) |
-| `npm run bot` | **bot testujący** — sam chodzi po trybie demo (komputer + telefon), klika losowo, wpisuje dziwne teksty i zgłasza wyjątki, ekrany awarii, poziome przewijanie; raport w `bot-raport.md`, zrzuty w `bot-zrzuty/`. Wymaga `npm i -D playwright` |
+| `npm run bot` | **bot testujący** — sam chodzi po trybie demo (komputer + telefon), klika losowo, wpisuje dziwne teksty, przechodzi gotowe scenariusze (sen z symbolami, szukanie, statystyki, limity) i zgłasza wyjątki, ekrany awarii, poziome przewijanie; raport w `bot-raport.md`, zrzuty w `bot-zrzuty/`. Wymaga `npm i -D playwright` |
 | `npm run build:demo` | build trybu demo do `dist-demo/` (statyczne pliki, działają pod dowolnym adresem) |
 | `npm run dev` | sam serwer Vite (bez emulatorów apka się nie zaloguje) |
 | `npm run lint` | ESLint — łapie użycie nieistniejących nazw |
@@ -160,6 +160,27 @@ poddrzewo, reszta bazy jest zamknięta.
 Firestore działa z lokalnym cache w IndexedDB (`persistentLocalCache`), więc
 apka pokazuje ostatnio pobrane dane także offline i startuje bez czekania
 na sieć.
+
+### Start, prywatność i rzeczy wspólne dla całej apki
+
+- **Szybki start** ([`utils/pamiecSesji.js`](src/utils/pamiecSesji.js),
+  [`firebase/config.js`](src/firebase/config.js)): zalogowana osoba widzi apkę
+  od razu, a sesję potwierdza się w tle. Gdy wygasła, strona przeładowuje się
+  na ekran logowania. O dostępie do danych i tak decydują reguły Firestore.
+- **Nowa wersja** ([`utils/nowaWersja.js`](src/utils/nowaWersja.js)) wchodzi
+  sama, ale nigdy w trakcie pisania.
+- **Blokada PIN** ([`utils/blokada.js`](src/utils/blokada.js)) zasłania ekran na
+  jednym urządzeniu. Nie szyfruje danych.
+- **Szukanie** ([`utils/szukaj.js`](src/utils/szukaj.js)): nowy moduł z wpisami
+  dopisz do `ZRODLA`.
+- **Przypomnienia**: „Do ogarnięcia” na Pulpicie
+  ([`utils/doOgarniecia.js`](src/utils/doOgarniecia.js)) i eksport terminów do
+  kalendarza telefonu ([`utils/ics.js`](src/utils/ics.js)). Powiadomień push nie
+  ma — wymagałyby serwera.
+- **Kursy walut** ([`utils/kursyNBP.js`](src/utils/kursyNBP.js)): tabela A NBP raz
+  dziennie. Kurs wpisany ręcznie wyłącza automat na wszystkich urządzeniach.
+- **Szkice snów** ([`utils/szkic.js`](src/utils/szkic.js)): niedokończony wpis
+  przeżywa zamknięcie okna i odświeżenie.
 
 ---
 
