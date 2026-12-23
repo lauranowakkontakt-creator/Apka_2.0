@@ -1,5 +1,5 @@
 import { getDoc, getDocFromCache } from 'firebase/firestore'
-import { deleteDoc, setDoc } from './zapis'
+import { deleteDoc, setDoc, writeBatch } from './zapis'
 import { toast } from '../components/Toast'
 import { log } from './logger'
 
@@ -31,25 +31,39 @@ export function pokazCofnij(opis, przywroc) {
   })
 }
 
-// Usuwa dokument i pokazuje „Cofnij". Treść do przywrócenia bierzemy
-// z lokalnego cache (wpis jest na ekranie, więc tam jest) — bez czekania na sieć.
-export async function usunZCofnieciem(ref, opis = 'Usunięto') {
-  let dane = null
+// Treść wpisu z lokalnego cache (wpis jest na ekranie, więc tam jest) — bez
+// czekania na sieć. `null`, gdy dokumentu nie ma albo nie da się go odczytać.
+async function odczytaj(ref) {
   try {
     let snap
     try { snap = await getDocFromCache(ref) } catch { snap = await getDoc(ref) }
-    dane = snap.exists() ? snap.data() : null
+    return snap.exists() ? snap.data() : null
   } catch (e) {
-    log.warn('cofnij', 'nie udało się odczytać wpisu przed usunięciem — bez „Cofnij"', { kod: e?.code })
+    log.warn('cofnij', 'nie udało się odczytać wpisu przed usunięciem — nie da się go przywrócić', { kod: e?.code })
+    return null
+  }
+}
+
+// Usuwa dokument i pokazuje „Cofnij". `powiazane` to dokumenty, które istnieją
+// tylko razem z tym wpisem (np. spotkanie w kalendarzu założone z wpisu
+// nastroju): znikają i wracają jedną paczką, więc nigdy nie zostaje połowa.
+export async function usunZCofnieciem(ref, opis = 'Usunięto', powiazane = []) {
+  const refy = [ref, ...powiazane]
+  const dane = await Promise.all(refy.map(odczytaj))
+  const paczka = (zmien) => {
+    const batch = writeBatch(ref.firestore)
+    refy.forEach((r, i) => zmien(batch, r, dane[i]))
+    return batch.commit()
   }
   try {
-    await deleteDoc(ref)
+    await (powiazane.length ? paczka((b, r) => b.delete(r)) : deleteDoc(ref))
   } catch (e) {
     log.blad('cofnij', 'usuwanie nie powiodło się', e)
     toast.error('Nie udało się usunąć')
     return false
   }
-  if (dane) pokazCofnij(opis, () => setDoc(ref, dane))
-  else toast.info(opis)
+  if (!dane[0]) toast.info(opis)
+  else if (powiazane.length) pokazCofnij(opis, () => paczka((b, r, d) => { if (d) b.set(r, d) }))
+  else pokazCofnij(opis, () => setDoc(ref, dane[0]))
   return true
 }

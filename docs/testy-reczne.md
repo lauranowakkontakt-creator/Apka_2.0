@@ -71,7 +71,7 @@ W dowolnym formularzu z kwotą — transakcja, dług, cel oszczędnościowy:
       na drugim bez ustawiania od nowa
 - [ ] Płatność regularna AUTO, apka nieotwierana przez miesiąc → po otwarciu
       zaległy miesiąc jest w historii pod datą płatności, saldo konta się zgadza
-- [ ] Usunięcie zadania / transakcji: wpis znika od razu, „Cofnij" na dole
+- [ ] Usunięcie zadania / transakcji / wpisu nastroju: wpis znika od razu, „Cofnij" na dole
       przywraca go (przy transakcji wraca też saldo konta)
 
 ## 7. Wydajność (po większych zmianach)

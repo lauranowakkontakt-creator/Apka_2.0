@@ -1,12 +1,12 @@
 import { useState, useMemo } from 'react'
 import { collection, doc, Timestamp } from 'firebase/firestore'
-import { addDoc, deleteDoc, updateDoc } from '../../utils/zapis'
+import { addDoc, updateDoc } from '../../utils/zapis'
+import { usunZCofnieciem } from '../../utils/usunZCofnieciem'
 import { format, startOfMonth, getDaysInMonth, addMonths, addDays } from 'date-fns'
 import { pl } from 'date-fns/locale'
 import { db } from '../../firebase/config'
 import { Rozwijana } from '../Analityka'
 import { IconTrash, IconClose, IconChevronLeft, IconChevronRight } from '../Icons'
-import { confirmDialog } from '../ConfirmModal'
 import { statystykiCyklu, dzienCyklu, fazaCyklu, prognozaCyklu, zakresyFaz, posortowane, fazaDnia, roznicaDni, kalendarzCyklu, czyOkres,
   FAZY, KOLEJNOSC_FAZ } from '../../utils/cycleLogic'
 import { nastrojDni, nastrojWGrupach, MIN_DNI } from '../../utils/moodFactors'
@@ -31,10 +31,7 @@ export default function CycleView({ user, okresy, moodLogs, formularz, setFormul
   const mojaFaza = wgFaz.find(g => g.grupa === faza)
 
   const zakoncz = (o) => updateDoc(doc(db, 'users', user.uid, 'cycleLogs', o.id), { end: today })
-  const usun = async (o) => {
-    const ok = await confirmDialog({ title: `Usunąć okres z ${dzienSlownie(o.start)}?` })
-    if (ok) await deleteDoc(doc(db, 'users', user.uid, 'cycleLogs', o.id))
-  }
+  const usun = (o) => usunZCofnieciem(doc(db, 'users', user.uid, 'cycleLogs', o.id), `Usunięto okres z ${dzienSlownie(o.start)}`)
 
   if (!okresy.length) {
     return (

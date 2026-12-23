@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { collection, query, doc, orderBy } from 'firebase/firestore'
-import { deleteDoc } from '../../utils/zapis'
+import { usunZCofnieciem } from '../../utils/usunZCofnieciem'
 import { onSnapshot } from '../../utils/subskrypcje'
 import { db } from '../../firebase/config'
 import useFallbackTimeout from '../../utils/useFallbackTimeout'
@@ -8,7 +8,6 @@ import { format, startOfMonth, getDaysInMonth, addDays, subMonths, addMonths } f
 import { pl } from 'date-fns/locale'
 import { LineAreaSVG, BarChartSVG } from '../ChartPrimitives'
 import { IconTrash, IconChevronLeft, IconChevronRight, IconPlus, IconClose, IconChart, IcMoon, IconEdit } from '../Icons'
-import { confirmDialog } from '../ConfirmModal'
 import SegTabs from '../SegTabs'
 import PersonBubble from '../PersonBubble'
 import { wpisyOkresu, statystykiNastroju } from '../../utils/moodStats'
@@ -96,15 +95,12 @@ export default function MoodDashboard({ user, setHeaderExtras }) {
     return () => setHeaderExtras?.(null)
   }, [selDate, tab]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleDelete = async (log) => {
-    const ok = await confirmDialog({
-      title: 'Usunąć wpis nastroju?',
-      ...(log.eventId ? { message: 'Z kalendarza zniknie też spotkanie założone z tego wpisu.' } : {}),
-    })
-    if (!ok) return
-    await deleteDoc(doc(db, 'users', user.uid, 'moodLogs', log.id))
-    if (log.eventId) await deleteDoc(doc(db, 'users', user.uid, 'calendarEvents', log.eventId)).catch(() => { /* już usunięte w kalendarzu */ })
-  }
+  // Spotkanie założone z wpisu znika z kalendarza razem z nim — i razem wraca.
+  const handleDelete = (log) => usunZCofnieciem(
+    doc(db, 'users', user.uid, 'moodLogs', log.id),
+    log.eventId ? 'Usunięto wpis nastroju i spotkanie z kalendarza' : 'Usunięto wpis nastroju',
+    log.eventId ? [doc(db, 'users', user.uid, 'calendarEvents', log.eventId)] : [],
+  )
 
   if (loading) return <div className="list-loading">Ładowanie...</div>
 

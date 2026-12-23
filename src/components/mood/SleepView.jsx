@@ -1,12 +1,12 @@
 import { useState, useMemo } from 'react'
 import { collection, doc, Timestamp } from 'firebase/firestore'
-import { addDoc, deleteDoc } from '../../utils/zapis'
+import { addDoc } from '../../utils/zapis'
+import { usunZCofnieciem } from '../../utils/usunZCofnieciem'
 import { format, subDays } from 'date-fns'
 import { pl } from 'date-fns/locale'
 import { db } from '../../firebase/config'
 import SegTabs from '../SegTabs'
 import { IconTrash, IconClose, IconPlus, IcMoon } from '../Icons'
-import { confirmDialog } from '../ConfirmModal'
 import { minutySnu, fmtCzas, fmtGodziny, senDnia, sredniaSnu, naOsi, pozycjePobudek, pobudkaWCzasieSnu, opisPobudek } from '../../utils/sleepLogic'
 import { kicker, Skala5, TODAY } from './wspolne'
 
@@ -38,10 +38,8 @@ export default function SleepView({ user, logs, formularz, setFormularz }) {
   }
   const anulujStoper = () => { zapiszStoper(null); setStoper(null) }
 
-  const usun = async (l) => {
-    const ok = await confirmDialog({ title: l.type === 'nap' ? 'Usunąć drzemkę?' : 'Usunąć zapis nocy?' })
-    if (ok) await deleteDoc(doc(db, 'users', user.uid, 'sleepLogs', l.id))
-  }
+  const usun = (l) => usunZCofnieciem(doc(db, 'users', user.uid, 'sleepLogs', l.id),
+    l.type === 'nap' ? 'Usunięto drzemkę' : 'Usunięto zapis nocy')
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

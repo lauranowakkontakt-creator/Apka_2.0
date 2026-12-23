@@ -347,3 +347,68 @@ test('sen: pobudka z godziną stoi w swoim miejscu nocy, „nie wiem” — w lo
   assert.deepEqual(bledy, [])
   await strona.close()
 })
+
+// Dokumenty kolekcji z bazy demo — całe, żeby „Cofnij” dało się porównać co do pola.
+const zBazy = (strona, kolekcja) => strona.evaluate(async (k) => {
+  const fs = await import('/src/demo/firestore.js')
+  const snap = await fs.getDocs(fs.collection({}, 'users', 'demo-user', k))
+  return snap.docs.map(d => ({ id: d.id, ...JSON.parse(JSON.stringify(d.data())) })).sort((a, b) => a.id.localeCompare(b.id))
+}, kolekcja)
+const cofnij = (strona) => strona.locator('.toast-item').getByRole('button', { name: 'Cofnij' }).click()
+
+test('usunięty wpis znika razem ze spotkaniem, a „Cofnij” przywraca oba', async () => {
+  const { strona, bledy } = await otworzModul(ctx, 'mood')
+  const data = dzien(495)
+  await nowyDzien(strona, data)
+  await strona.locator('.mood-face-btn').nth(3).click()
+  await strona.locator('.mood-part-head', { hasText: 'Co się działo' }).click()
+  await strona.locator('.mood-chip', { hasText: /^spotkanie$/ }).click()
+  await strona.locator('.mood-part-head', { hasText: 'Z kim' }).click()
+  await strona.locator('.mood-person').first().click()
+  await zapisz(strona)
+  await dzienWKalendarzu(strona, data)
+  const wpisy = await zBazy(strona, 'moodLogs'), wydarzenia = await zBazy(strona, 'calendarEvents')
+  const wpis = wpisy.find(w => w.date === data)
+  assert.ok(wpis?.eventId, 'wpis nie założył spotkania')
+
+  await strona.locator('.mood-day').getByRole('button', { name: 'Usuń wpis' }).click()
+  await strona.getByText('Usunięto wpis nastroju i spotkanie z kalendarza').waitFor()
+  assert.ok(!(await zBazy(strona, 'moodLogs')).some(w => w.id === wpis.id), 'wpis został w bazie')
+  assert.ok(!(await zBazy(strona, 'calendarEvents')).some(w => w.id === wpis.eventId), 'spotkanie zostało w kalendarzu')
+
+  await cofnij(strona)
+  await strona.locator('.mood-day .mood-log').waitFor()
+  assert.deepEqual(await zBazy(strona, 'moodLogs'), wpisy)
+  assert.deepEqual(await zBazy(strona, 'calendarEvents'), wydarzenia)
+
+  // Spotkanie skasowane wcześniej w kalendarzu nie blokuje usunięcia ani nie „ożywa”.
+  await strona.evaluate(async (id) => {
+    const fs = await import('/src/demo/firestore.js')
+    await fs.deleteDoc(fs.doc({}, 'users', 'demo-user', 'calendarEvents', id))
+  }, wpis.eventId)
+  await strona.locator('.mood-day').getByRole('button', { name: 'Usuń wpis' }).click()
+  await cofnij(strona)
+  await strona.locator('.mood-day .mood-log').waitFor()
+  assert.deepEqual(await zBazy(strona, 'moodLogs'), wpisy)
+  assert.ok(!(await zBazy(strona, 'calendarEvents')).some(w => w.id === wpis.eventId))
+  assert.deepEqual(bledy, [])
+  await strona.close()
+})
+
+test('Sen i Cykl: usunięty zapis wraca po „Cofnij”', async () => {
+  const { strona, bledy } = await otworzModul(ctx, 'mood')
+  for (const [zakladka, kolekcja, przycisk] of [['Sen', 'sleepLogs', 'Usuń zapis'], ['Cykl', 'cycleLogs', 'Usuń okres']]) {
+    await strona.getByRole('tab', { name: zakladka }).click()
+    const przed = await zBazy(strona, kolekcja)
+    const kosz = strona.getByRole('button', { name: przycisk }).first()
+    if (!(await kosz.isVisible().catch(() => false))) await strona.getByText('Historia', { exact: false }).first().click()
+    await kosz.click()
+    await strona.locator('.toast-item').getByRole('button', { name: 'Cofnij' }).waitFor()
+    assert.equal((await zBazy(strona, kolekcja)).length, przed.length - 1, `${zakladka}: nic nie zniknęło`)
+    await cofnij(strona)
+    await strona.waitForTimeout(300)
+    assert.deepEqual(await zBazy(strona, kolekcja), przed, `${zakladka}: nie wróciło to samo`)
+  }
+  assert.deepEqual(bledy, [])
+  await strona.close()
+})
