@@ -1,4 +1,4 @@
-import { format, addDays, addMonths, startOfWeek, startOfMonth, endOfMonth, getDaysInMonth,
+import { format, addDays, addMonths, subMonths, startOfWeek, startOfMonth, endOfMonth, getDaysInMonth,
   differenceInCalendarDays } from 'date-fns'
 import { pl } from 'date-fns/locale'
 import { pauseForDay, pauseReasonMeta, rangeStats, dayScore, isPausedDay, isRequiredHabit,
@@ -40,6 +40,15 @@ export function statRange(period, ctx) {
     return { start: ymd(startOfMonth(ctx.monthAnchor)), end: ymd(endOfMonth(ctx.monthAnchor)) }
   }
   return { start: `${ctx.year}-01-01`, end: `${ctx.year}-12-31` }
+}
+
+// Ten sam wycinek okresu wcześniej: 1–12 grudnia porównujemy z 1–12 listopada,
+// a nie z całym listopadem — inaczej początek miesiąca zawsze wypadałby inaczej.
+export function poprzedniOkres(start, end, period) {
+  const cofnij = (d) => ymd(subMonths(new Date(d + 'T12:00:00'), period === 'year' ? 12 : 1))
+  const pelny = end === ymd(endOfMonth(new Date(end + 'T12:00:00')))
+  const nowyKoniec = cofnij(end)
+  return { start: cofnij(start), end: pelny ? ymd(endOfMonth(new Date(nowyKoniec + 'T12:00:00'))) : nowyKoniec }
 }
 
 // Kubełki trendu realizacji (%) do wykresu słupkowego:

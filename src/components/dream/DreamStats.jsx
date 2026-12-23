@@ -3,7 +3,8 @@ import { addDays, addMonths, format, getDaysInMonth, parseISO, startOfMonth, sub
 import { pl } from 'date-fns/locale'
 import { useMemo, useState } from 'react'
 import { AnalizaRoku, Rozwijana, Ranking, Kafle, TabelaLat } from '../Analityka'
-import { dreamCategoryIds, findDreamCategory } from '../../utils/dreamLogic'
+import { dreamCategoryIds, dreamPeopleIds, findDreamCategory, findDreamEmotion } from '../../utils/dreamLogic'
+import { zliczWSnach } from '../../utils/dreamStats'
 import { rozbijWgLat } from '../../utils/analityka'
 import { MODULE_ACCENTS } from '../../utils/moduleColors'
 import { odmiana } from '../../utils/odmiana'
@@ -11,7 +12,7 @@ import { odmiana } from '../../utils/odmiana'
 // Statystyki snów: częstotliwość zapisywania i najczęstsze symbole.
 
 const DREAM_WD = ['P', 'W', 'Ś', 'C', 'P', 'S', 'N']
-export default function DreamStats({ dreams, categories }) {
+export default function DreamStats({ dreams, categories, emotions, symbolsById, peopleById }) {
   const [month, setMonth] = useState(new Date())
 
   // Liczba snów na dzień (klucz yyyy-MM-dd)
@@ -63,11 +64,20 @@ export default function DreamStats({ dreams, categories }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <AnalizaRoku id="sen" wpisy={wpisy} jednostka={['sen', 'sny', 'snów']} kolor={MODULE_ACCENTS.dream} tytulDni="Noce ze snem">
-        {(rok) => (
+        {(rok) => <>
           <Rozwijana id="sen-rodzaje" tytul={`Rodzaje snów · ${rok}`} domyslnie podsumowanie={rodzajeRoku(rok)[0]?.nazwa}>
             <Ranking pozycje={rodzajeRoku(rok)} fmt={fmtSny} pusty="Brak snów w tym roku" />
           </Rozwijana>
-        )}
+          {[
+            { id: 'symbole', tytul: 'Symbole', pozycje: zliczWSnach(dreams, rok, d => d.symbolIds, id => symbolsById[id]) },
+            { id: 'osoby', tytul: 'Osoby', pozycje: zliczWSnach(dreams, rok, dreamPeopleIds, id => peopleById[id]) },
+            { id: 'emocje', tytul: 'Emocje po obudzeniu', pozycje: zliczWSnach(dreams, rok, d => d.emotions, id => findDreamEmotion(emotions, id)) },
+          ].map(r => (
+            <Rozwijana key={r.id} id={`sen-${r.id}`} tytul={`${r.tytul} · ${rok}`} podsumowanie={r.pozycje[0]?.nazwa}>
+              <Ranking pozycje={r.pozycje} fmt={fmtSny} limit={8} pusty="Nic nie oznaczono w tym roku" />
+            </Rozwijana>
+          ))}
+        </>}
       </AnalizaRoku>
 
       {sumyLat.length > 0 && (

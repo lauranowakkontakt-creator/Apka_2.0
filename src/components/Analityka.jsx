@@ -76,13 +76,13 @@ export function WyborRoku({ lata, rok, onChange }) {
 }
 
 /** Mała plakietka zmiany: ↑ 12% / ↓ 8%. `odwrotnie` — gdy wzrost jest zły (np. wydatki). */
-export function Delta({ pct, odwrotnie = false, wzgledem }) {
+export function Delta({ pct, odwrotnie = false, wzgledem, jednostka = '%' }) {
   if (pct === null || pct === undefined) return null
   const dobrze = odwrotnie ? pct < 0 : pct > 0
   const cls = pct === 0 ? 'zero' : dobrze ? 'up' : 'down'
   return (
     <span className={`an-delta ${cls}`}>
-      {pct > 0 ? '↑' : pct < 0 ? '↓' : '='} {Math.abs(pct)}%{wzgledem ? <span className="an-delta-vs"> vs {wzgledem}</span> : null}
+      {pct > 0 ? '↑' : pct < 0 ? '↓' : '='} {Math.abs(pct)}{jednostka}{wzgledem ? <span className="an-delta-vs"> vs {wzgledem}</span> : null}
     </span>
   )
 }

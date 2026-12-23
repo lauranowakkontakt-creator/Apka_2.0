@@ -147,7 +147,7 @@ export default function DreamDashboard({ user, focusId, onFocusConsumed, setHead
       ) : tab === 'memory' ? (
         <DreamMemory user={user} />
       ) : tab === 'stats' ? (
-        <DreamStats dreams={dreams} categories={categories} emotions={emotions} />
+        <DreamStats dreams={dreams} categories={categories} emotions={emotions} symbolsById={symbolsById} peopleById={peopleById} />
       ) : tab === 'categories' ? (
         <DreamCategoryManager user={user} />
       ) : tab === 'symbols' ? (

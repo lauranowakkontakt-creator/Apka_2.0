@@ -14,15 +14,16 @@ import HabitDayGrid from './HabitDayGrid'
 import HabitMenu from './HabitMenu'
 import HabitManager from './HabitManager'
 import HabitArchive from './HabitArchive'
+import HabitClosedStats from './HabitClosedStats'
 import RoutineManager from './RoutineManager'
 // Nastrój nie jest już osobną apką — mieszka w Nawykach, otwierany z kafelka.
 // Leniwie, żeby wejście w Nawyki nie ciągnęło kodu wykresów nastroju.
 import { CatIcon, IconFlame, IconStar, IconCheck, IconPause, IconChevronDown, IconChevronLeft, IconChevronRight, IconPlus, IconFlag, IconEdit } from '../Icons'
 import { Ring, BarChartSVG } from '../ChartPrimitives'
 import DayPath from '../DayPath'
-import { AnalizaRoku, Rozwijana, Ranking } from '../Analityka'
+import { AnalizaRoku, Delta, Rozwijana, Ranking } from '../Analityka'
 import SegTabs from '../SegTabs'
-import { ymd, statRange, statBuckets, dayAggregate, getPauseIcon, getPauseColor, habitYearMonths } from '../../utils/habitStats'
+import { ymd, statRange, poprzedniOkres, statBuckets, dayAggregate, getPauseIcon, getPauseColor, habitYearMonths } from '../../utils/habitStats'
 import MonthCalendar from './MonthCalendar'
 import HabitExtras from './HabitExtras'
 import AmountStepper from './AmountStepper'
@@ -32,6 +33,7 @@ import { isPausedDay, isHabitDue, getStreak, getBestStreak, toggleStepDone, isCh
   habitDayKind, dayScore, isRequiredHabit, isOptionalHabit, habitDoneDates, isDayComplete,
   habitLifecycle, hasAmountGoal, amountTotals, amountShortLabel, dayAmount,
   amountStats, formatAmount } from '../../utils/habitLogic'
+import { czyZamkniety } from '../../utils/zamknieteNawyki'
 import { bladSubskrypcji } from '../../utils/polaczenie'
 import { MODULE_ACCENTS } from '../../utils/moduleColors'
 import { dni } from '../../utils/odmiana'
@@ -131,6 +133,8 @@ export default function HabitsDashboard({ user, setHeaderExtras }) {
   // Ukończone = po dacie zakończenia. Znikają z listy dnia, więc muszą mieć
   // swoje miejsce — inaczej nawyk po prostu przepada.
   const endedHabits    = habits.filter(h => habitLifecycle(h, TODAY) === 'ended').sort(byHabitOrder)
+  // Zakończone mają własną zakładkę w statystykach, liczoną w ich granicach dat.
+  const closedHabits   = useMemo(() => habits.filter(h => czyZamkniety(h, TODAY)), [habits, TODAY])
   // Nawyki dodatkowe („wyzwania") mieszkają na własnym ekranie pod flagą w
   // nagłówku — obok nastroju. Z listy dnia i ze statystyk są wyjęte: inaczej
   // byłyby w dwóch miejscach naraz i dalej podbijałyby główne liczby.
@@ -657,6 +661,8 @@ export default function HabitsDashboard({ user, setHeaderExtras }) {
         const { start, end } = statRange(statPeriod, ctx)
         const endClamped = today < end ? today : end
         const agg = rangeStats(requiredActive, pauses, start, endClamped)
+        const przedtem = poprzedniOkres(start, endClamped, statPeriod)
+        const poprzednio = rangeStats(requiredActive, pauses, przedtem.start, przedtem.end)
         const bestStreakAll = requiredActive.reduce((m, h) => Math.max(m, getBestStreak(habitDoneDates(h), h.frequencyDays, pauses, h.startDate)), 0)
         const buckets = statBuckets(requiredActive, pauses, statPeriod, ctx, dataYears)
         const trendTitle  = statPeriod === 'week' ? 'Realizacja dzień po dniu (%)' : statPeriod === 'month' ? 'Kalendarz miesiąca' : 'Realizacja rok po roku (%)'
@@ -694,13 +700,21 @@ export default function HabitsDashboard({ user, setHeaderExtras }) {
             {sub && <div className="mono" style={{ fontSize: 9.5, color: 'var(--text-muted)', marginTop: 2 }}>{sub}</div>}
           </div>
         )
-        return (
-        <div data-stagger style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {/* Wybór okresu */}
+        const okresy = (
           <SegTabs
-            items={[{ id: 'month', label: 'Miesiąc' }, { id: 'year', label: 'Rok' }]}
+            items={[{ id: 'month', label: 'Miesiąc' }, { id: 'year', label: 'Rok' }, { id: 'closed', label: 'Zakończone' }]}
             active={statPeriod} onChange={setStatPeriod} style={{ maxWidth: 420 }}
           />
+        )
+        if (statPeriod === 'closed') return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {okresy}
+            <HabitClosedStats habits={closedHabits} pauses={pauses} />
+          </div>
+        )
+        return (
+        <div data-stagger style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {okresy}
 
           {/* Nawigator okresu */}
           <div className="habit-week-nav" style={{ margin: 0 }}>
@@ -716,6 +730,11 @@ export default function HabitsDashboard({ user, setHeaderExtras }) {
             background: 'linear-gradient(140deg, var(--surface) 45%, color-mix(in oklab, var(--accent) 7%, var(--surface)) 100%)',
           }}>
             {kicker('Realizacja — ' + navLabel)}
+            {poprzednio.expected > 0 && agg.expected > 0 && (
+              <p className="an-note" style={{ marginBottom: 12 }}>
+                <Delta pct={agg.pct - poprzednio.pct} jednostka=" p.p." /> {statPeriod === 'year' ? 'względem tego samego okresu rok wcześniej' : 'względem tych samych dni poprzedniego miesiąca'} ({poprzednio.pct}%)
+              </p>
+            )}
             <div style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
               <Ring value={agg.pct} size={104} thickness={9} color="var(--accent)" />
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(80px,1fr))', gap: 10, flex: 1, minWidth: 180 }}>

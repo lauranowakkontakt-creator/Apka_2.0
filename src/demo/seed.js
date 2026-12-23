@@ -227,6 +227,8 @@ export function seedDemoData(put, Timestamp) {
     { name: 'Nawyk z bardzo długą nazwą, który powinien się zawinąć w dwóch liniach', emoji: 'IcTarget', color: '#D98B5F', category: null, routineId: null, p: 0.4 },
     { name: 'Nowy nawyk (od dziś)', emoji: 'IcSprout', color: '#84CC16', category: habitCats[0], routineId: routines[0], p: 0, start: 0 },
     { name: 'Stary nawyk (archiwum)', emoji: 'IcHourglass', color: '#64748B', category: habitCats[2], routineId: null, p: 0.5, archived: true, end: 30 },
+    { name: 'Wyzwanie 30 dni bez słodyczy', emoji: 'IcTarget', color: '#E8607A', category: habitCats[0], routineId: null, p: 0.85, end: 45, start: 75 },
+    { name: 'Nauka hiszpańskiego', emoji: 'IcBookOpen', color: '#4FA3A5', category: habitCats[2], routineId: null, p: 0.65, target: 20, unit: 'min', frequency: 'weekdays', end: 60, start: 290 },
   ]
   const FREQ = { daily: [0, 1, 2, 3, 4, 5, 6], weekdays: [1, 2, 3, 4, 5], weekend: [0, 6] }
   habitDefs.forEach(h => {
