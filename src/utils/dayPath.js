@@ -1,6 +1,8 @@
 // Logika „ścieżki dnia" — wspólny język Nawyków i To-do.
 // Czyste funkcje (bez Reacta/Firebase) — łatwe do testowania.
 
+import { odmiana } from './odmiana.js'
+
 const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 }
 
 // Podsumowanie dowolnej listy stacji [{ done }].
@@ -38,5 +40,5 @@ export function remainingText(titles = [], { max = 3 } = {}) {
   if (titles.length <= max) return titles.join(', ')
   const shown = titles.slice(0, max).join(', ')
   const rest = titles.length - max
-  return `${shown} i ${rest} ${rest === 1 ? 'inne' : 'innych'}`
+  return `${shown} i ${rest} ${odmiana(rest, 'inne', 'inne', 'innych')}`
 }

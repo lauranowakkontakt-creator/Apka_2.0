@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { GRUPY, strefyGrupy, statStrefy, etykietaOwlosienia, etykietaOdrastania, dawnoTemu } from '../../utils/iplLogic'
+import { odmiana } from '../../utils/odmiana'
 
 // Postępy strefa po strefie: ile zabiegów, jak dawno, średni odstęp i czy
 // owłosienie maleje. Strefy bez żadnego zabiegu są pominięte.
@@ -32,7 +33,7 @@ export default function PostepyView({ wpisy, dzis, onPick }) {
                   <span className="ipl-dzien-tekst">
                     <strong>{z.label}</strong>
                     <span>
-                      {st.liczba} {st.liczba === 1 ? 'zabieg' : 'zabiegów'} · {dawnoTemu(st.dniOdOstatniego)}
+                      {st.liczba} {odmiana(st.liczba, 'zabieg', 'zabiegi', 'zabiegów')} · {dawnoTemu(st.dniOdOstatniego)}
                       {st.sredniOdstep ? ` · co ${st.sredniOdstep} dni` : ''}
                     </span>
                   </span>

@@ -1,4 +1,4 @@
-import { addDays, addWeeks, addMonths, parseISO, isPast, isToday, isWithinInterval } from 'date-fns'
+import { getDaysInMonth, addDays, addWeeks, addMonths, parseISO, isPast, isToday, isWithinInterval } from 'date-fns'
 
 // Czysta logika modułu To-do: konfiguracja i klasyfikacja zadań.
 // Wydzielone z TodoDashboard.jsx, żeby dało się to sprawdzić testem —
@@ -28,12 +28,30 @@ export const nextOccurrence = (base, rec) =>
   : rec === 'weekly' ? addWeeks(base, 1)
   : addMonths(base, 1)
 
+// Dzień miesiąca zadania „co miesiąc". Zapamiętany dzień liczy się tylko, gdy
+// pasuje do terminu — po ręcznej zmianie daty liczy się nowa data.
+export function dzienMiesiaca(base, zapamietany) {
+  const z = Number(zapamietany)
+  return z >= 1 && z <= 31 && base.getDate() === Math.min(z, getDaysInMonth(base)) ? z : base.getDate()
+}
+
 // Kolejny termin zadania cyklicznego, który wypada PO dzisiejszym dniu.
 // Zaległe zadanie „codziennie" sprzed dwóch tygodni po odhaczeniu przeskakuje
 // od razu na jutro, zamiast zostawać zaległe na kolejne 13 kliknięć.
 // Rytm zostaje zachowany: zadanie „co tydzień" z poniedziałku wraca w poniedziałek.
-export function nextOccurrenceAfter(base, rec, today = new Date()) {
+//
+// „Co miesiąc" pamięta dzień, w którym zadanie wypada naprawdę (`dzienMies`):
+// zadanie z 31. w lutym ma termin 28., ale w marcu wraca na 31.
+export function nextOccurrenceAfter(base, rec, today = new Date(), dzienMies = null) {
   const dzis = new Date(today.getFullYear(), today.getMonth(), today.getDate())
+  if (rec === 'monthly') {
+    const dzien = dzienMiesiaca(base, dzienMies)
+    for (let i = 1; i < 5000; i++) {
+      const pierwszy = new Date(base.getFullYear(), base.getMonth() + i, 1)
+      const next = new Date(pierwszy.getFullYear(), pierwszy.getMonth(), Math.min(dzien, getDaysInMonth(pierwszy)))
+      if (next > dzis) return next
+    }
+  }
   let next = nextOccurrence(base, rec)
   for (let i = 0; next <= dzis && i < 5000; i++) next = nextOccurrence(next, rec)
   return next

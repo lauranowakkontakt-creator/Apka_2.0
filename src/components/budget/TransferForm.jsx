@@ -5,6 +5,7 @@ import { onSnapshot } from '../../utils/subskrypcje'
 import { db } from '../../firebase/config'
 import { format } from 'date-fns'
 import { fmt, getCurrencyCode, parseAmount } from '../../utils/currency'
+import { dataLokalna } from '../../utils/dataLokalna'
 import { byAccountOrder } from '../../utils/accountOrder'
 import { rateFromAmounts, receivedFromRate, formatRateInput, formatRateLine } from '../../utils/exchange'
 import { IconClose, IconTransfer, IconArrowDown } from '../Icons'
@@ -28,8 +29,11 @@ export default function TransferForm({ user, onClose }) {
     return onSnapshot(q, snap => {
       const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort(byAccountOrder)
       setAccounts(list)
-      if (list.length >= 1) setFromId(list[0].id)
-      if (list.length >= 2) setToId(list[1].id)
+      // Lista przychodzi też przy każdej zmianie salda (np. z drugiego
+      // urządzenia) — wybrane konto zostaje, dopóki istnieje.
+      const zostaw = (domyslne) => (id) => (list.some(a => a.id === id) ? id : domyslne?.id || '')
+      setFromId(zostaw(list[0]))
+      setToId(zostaw(list[1]))
     }, bladSubskrypcji('accounts'))
   }, [user.uid])
 
@@ -94,8 +98,10 @@ export default function TransferForm({ user, onClose }) {
     // wiadomo, ile realnie wpłynęło na drugie konto.
     const amtTo = isExchange ? parseAmount(amountTo) : amt
     if (!(amtTo > 0)) { setError(`Podaj kwotę, która wpłynęła (${toCur})`); return }
+    const dzien = dataLokalna(date)
+    if (!dzien) { setError('Wybierz datę'); return }
     setSaving(true); setError('')
-    const d = Timestamp.fromDate(new Date(date))
+    const d = Timestamp.fromDate(dzien)
     const desc = comment.trim() || undefined
     const usedRate = isExchange ? rateFromAmounts(amt, amtTo) : null
     // Szczegóły wymiany trafiają też do opisu, bo to on jest widoczny na

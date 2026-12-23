@@ -6,6 +6,7 @@ import { AnalizaRoku, Rozwijana, Ranking, Kafle, TabelaLat } from '../Analityka'
 import { dreamCategoryIds, findDreamCategory } from '../../utils/dreamLogic'
 import { rozbijWgLat } from '../../utils/analityka'
 import { MODULE_ACCENTS } from '../../utils/moduleColors'
+import { odmiana } from '../../utils/odmiana'
 
 // Statystyki snów: częstotliwość zapisywania i najczęstsze symbole.
 
@@ -70,7 +71,7 @@ export default function DreamStats({ dreams, categories }) {
       </AnalizaRoku>
 
       {sumyLat.length > 0 && (
-        <Rozwijana id="sen-lata" tytul="Przez wszystkie lata" domyslnie podsumowanie={`${razemSnow} snów · ${sumyLat.length} ${sumyLat.length === 1 ? 'rok' : 'lat'}`}>
+        <Rozwijana id="sen-lata" tytul="Przez wszystkie lata" domyslnie podsumowanie={`${razemSnow} snów · ${sumyLat.length} ${odmiana(sumyLat.length, 'rok', 'lata', 'lat')}`}>
           <Kafle min={120} items={[
             { label: 'Wszystkich snów', value: razemSnow.toLocaleString('pl-PL') },
             { label: 'Najwięcej w roku', value: najRok ? String(najRok.rok) : '—', sub: najRok ? fmtSny(najRok.n) : null },
@@ -115,7 +116,7 @@ export default function DreamStats({ dreams, categories }) {
             const isToday = c === todayStr
             return (
               <div key={c}
-                title={`${format(parseISO(c), 'd MMM', { locale: pl })}${n ? ` • ${n} ${n === 1 ? 'sen' : 'sny'}` : ''}`}
+                title={`${format(parseISO(c), 'd MMM', { locale: pl })}${n ? ` • ${n} ${odmiana(n, 'sen', 'sny', 'snów')}` : ''}`}
                 style={{
                   aspectRatio: '1', borderRadius: 6, background: shade(lvl),
                   boxShadow: isToday ? '0 0 0 1.5px var(--accent)' : 'none',

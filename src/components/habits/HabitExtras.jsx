@@ -12,6 +12,7 @@ import SegTabs from '../SegTabs'
 import MonthCalendar from './MonthCalendar'
 import AmountStepper from './AmountStepper'
 import AmountSheet from './AmountSheet'
+import { odmiana } from '../../utils/odmiana'
 
 // Ekran „Wyzwania" — cele poboczne. Wchodzi się tu flagą w belce, tak samo jak
 // twarzą w Nastrój: osobny widok W MIEJSCU treści Nawyków, nie nakładka
@@ -116,7 +117,7 @@ export default function HabitExtras({
       border: pz ? `2px solid ${pz.color}` : '1px solid transparent',
       color: udzial > 0.55 ? '#fff' : 'var(--text)',
       ring: d === today,
-      title: `${d} — ${n} ${n === 1 ? 'zaliczenie' : 'zaliczenia'}`,
+      title: `${d} — ${n} ${odmiana(n, 'zaliczenie', 'zaliczenia', 'zaliczeń')}`,
     }
   }
 

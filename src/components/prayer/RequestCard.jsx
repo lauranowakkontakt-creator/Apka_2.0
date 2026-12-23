@@ -5,6 +5,7 @@ import { CatIcon, IconCalendar, IconCheck, IconEdit, IconPrayer, IconTrash } fro
 import { TODAY } from './wspolne'
 import { czyZaplanowana, dataPL, opisOkna, zaIleDni } from '../../utils/prayerAnswered'
 import { useState } from 'react'
+import { odmiana } from '../../utils/odmiana'
 
 // Karta pojedynczej prośby wraz z listą do odhaczania.
 // Największy kawałek modułu — używają go trzy widoki: „Dziś", szczegóły osoby
@@ -185,7 +186,7 @@ export default function RequestCard({ item, user, carMode, onTogglePrayed, onAdd
             )}
             {item.notes?.length > 0 && (
               <button type="button" onClick={() => setShowNotes(v => !v)} style={{ fontSize: fs.badge, color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-                <IconEdit size={10} /> {item.notes.length} {item.notes.length === 1 ? 'notatka' : 'notatki'}{showNotes ? ' · ukryj' : ' · pokaż'}
+                <IconEdit size={10} /> {item.notes.length} {odmiana(item.notes.length, 'notatka', 'notatki', 'notatek')}{showNotes ? ' · ukryj' : ' · pokaż'}
               </button>
             )}
           </div>

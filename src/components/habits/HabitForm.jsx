@@ -54,7 +54,9 @@ export default function HabitForm({ user, onClose, editData }) {
   // zeby istniejace nawyki zostaly tym, czym byly.
   const [mierzone, setMierzone]   = useState(Number(editData?.target) > 0)
   const [target, setTarget]       = useState(editData?.target ? String(editData.target) : '')
-  const [unit, setUnit]           = useState(editData?.unit || 'min')
+  const [unit, setUnit]           = useState(
+    editData?.unit && !HABIT_UNITS.some(u => u.id === editData.unit) ? '__wlasna' : editData?.unit || 'min'
+  )
   const [wlasnaJedn, setWlasnaJedn] = useState(
     editData?.unit && !HABIT_UNITS.some(u => u.id === editData.unit) ? editData.unit : ''
   )
@@ -71,6 +73,7 @@ export default function HabitForm({ user, onClose, editData }) {
     return onSnapshot(q, snap => setRoutines(snap.docs.map(d => ({ id: d.id, ...d.data() })).sort(byRoutineOrder)), bladSubskrypcji('habitRoutines'))
   }, [user.uid])
 
+  const jednostka = unit === '__wlasna' ? (wlasnaJedn.trim() || 'szt') : unit
   const categories = [...HABIT_CATEGORIES, ...customCats]
 
   const toggleDay = (id) =>
@@ -95,12 +98,13 @@ export default function HabitForm({ user, onClose, editData }) {
     e.preventDefault()
     if (!name.trim()) { setError('Wpisz nazwę'); return }
     if (frequency === 'custom' && freqDays.length === 0) { setError('Wybierz co najmniej 1 dzień'); return }
+    if (mierzone && !(Number(target) > 0)) { setError('Podaj cel na dzień albo wybierz „Odhaczenie”'); return }
     setSaving(true)
     const data = {
       name: name.trim(), emoji: iconKey, color, category, frequency, frequencyDays: getFreqDays(), optional,
       // Cel liczbowy: null zdejmuje miare i nawyk wraca do zwyklego odhaczania.
       target: mierzone && Number(target) > 0 ? Number(target) : null,
-      unit: mierzone ? (unit === '__wlasna' ? (wlasnaJedn.trim() || 'szt') : unit) : null,
+      unit: mierzone ? jednostka : null,
       startDate, endDate: hasEnd && endDate ? endDate : null,
       checklist, routineId: routineId || null,
       updatedAt: Timestamp.now()
@@ -268,24 +272,24 @@ export default function HabitForm({ user, onClose, editData }) {
                   <input type="number" className="form-input" inputMode="numeric" min="1" step="1"
                     value={target} onChange={e => setTarget(e.target.value)}
                     placeholder="np. 20" style={{ margin: 0, flex: '0 0 96px' }} />
-                  <select className="form-input" value={unit === '__wlasna' || wlasnaJedn ? '__wlasna' : unit}
+                  <select className="form-input" value={unit}
                     onChange={e => { setUnit(e.target.value); if (e.target.value !== '__wlasna') setWlasnaJedn('') }}
                     style={{ margin: 0, flex: 1 }}>
                     {HABIT_UNITS.map(u => <option key={u.id} value={u.id}>{u.label}</option>)}
                     <option value="__wlasna">inna (wpisz)</option>
                   </select>
                 </div>
-                {(unit === '__wlasna' || wlasnaJedn) && (
+                {unit === '__wlasna' && (
                   <input type="text" className="form-input" value={wlasnaJedn} maxLength={12}
                     onChange={e => setWlasnaJedn(e.target.value)}
                     placeholder="np. kubki, rozdziały" style={{ marginTop: 6 }} />
                 )}
                 <p style={{ margin: '6px 0 0', fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.45 }}>
                   {Number(target) > 0
-                    ? `Cel na dzień: ${formatAmount(Number(target), unit === '__wlasna' ? (wlasnaJedn.trim() || 'szt') : unit)}. Połowa normy liczy się jako pół dnia, a zaliczony jest dzień z całym celem.`
+                    ? `Cel na dzień: ${formatAmount(Number(target), jednostka)}. Połowa normy liczy się jako pół dnia, a zaliczony jest dzień z całym celem.`
                     : 'Podaj cel na dzień — np. 20 minut albo 30 stron. Połowa normy będzie się liczyć jako pół dnia.'}
                 </p>
-                {unitMeta(unit).time && (
+                {unitMeta(jednostka).time && (
                   <p style={{ margin: '4px 0 0', fontSize: 10.5, color: 'var(--text-muted)' }}>
                     Czas podajesz w minutach; sumy pokazują się jako godziny.
                   </p>

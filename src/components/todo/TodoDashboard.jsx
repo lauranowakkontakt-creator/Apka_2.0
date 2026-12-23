@@ -1,6 +1,6 @@
 import { db } from '../../firebase/config'
 import { bladSubskrypcji } from '../../utils/polaczenie'
-import { nextOccurrenceAfter, pOrder, posortujListy, zadaniaUkonczone } from '../../utils/todoLogic'
+import { dzienMiesiaca, nextOccurrenceAfter, pOrder, posortujListy, zadaniaUkonczone } from '../../utils/todoLogic'
 import useFallbackTimeout from '../../utils/useFallbackTimeout'
 import { CatIcon, IconChevronDown, IconChevronLeft, IconChevronRight, IconEdit, IconPlus, IconSettings, IconStar } from '../Icons'
 import StatTiles from '../StatTiles'
@@ -67,9 +67,10 @@ export default function TodoDashboard({ user, setHeaderExtras }) {
     // Zadanie cykliczne: zamiast „zrobione" przesuwamy na kolejny termin i odznaczamy podzadania
     if (!todo.done && todo.recurrence) {
       const base = todo.dueDate ? parseISO(todo.dueDate) : new Date()
-      const next = nextOccurrenceAfter(base, todo.recurrence)
+      const next = nextOccurrenceAfter(base, todo.recurrence, new Date(), todo.recurDay)
       await updateDoc(doc(db, 'users', user.uid, 'todos', todo.id), {
         dueDate: format(next, 'yyyy-MM-dd'),
+        ...(todo.recurrence === 'monthly' ? { recurDay: dzienMiesiaca(base, todo.recurDay) } : {}),
         subtasks: (todo.subtasks || []).map(s => ({ ...s, done: false })),
         done: false, doneAt: null, lastDoneAt: Timestamp.now(), updatedAt: Timestamp.now()
       })

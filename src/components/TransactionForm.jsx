@@ -1,10 +1,12 @@
 import { useState, useEffect, useRef } from 'react'
-import { collection, doc, Timestamp, orderBy, query, getDoc, getDocs, limit, increment } from 'firebase/firestore'
+import { collection, doc, Timestamp, orderBy, query, getDoc, getDocs, limit, increment, deleteField } from 'firebase/firestore'
 import { writeBatch } from '../utils/zapis'
 import { onSnapshot } from '../utils/subskrypcje'
 import { db } from '../firebase/config'
 import { format } from 'date-fns'
 import { getCurrencyCode, parseAmount, CURRENCIES } from '../utils/currency'
+import { dataLokalna } from '../utils/dataLokalna'
+import { amountPLNPoEdycji } from '../utils/moneyFlow'
 import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES, kolorPodkategorii, isTransfer } from '../utils/categories'
 import useFallbackTimeout from '../utils/useFallbackTimeout'
 import { byAccountOrder } from '../utils/accountOrder'
@@ -148,6 +150,8 @@ export default function TransactionForm({ user, onClose, editData, defaultType, 
     e.preventDefault()
     if (!(parseAmount(amount) > 0)) { setError('Podaj prawidłową kwotę'); return }
     if (!category && !transferEdit) { setError('Wybierz kategorię'); return }
+    const dzien = dataLokalna(date)
+    if (!dzien) { setError('Wybierz datę'); return }
     setSaving(true); setError('')
     const cat = categories.find(c => c.id === category)
     const subcat = cat?.subcategories?.find(s => s.id === subcategoryId)
@@ -163,7 +167,7 @@ export default function TransactionForm({ user, onClose, editData, defaultType, 
       subsubcategoryLabel: subsub?.label || null,
       currency,
       description: description.trim(),
-      date: Timestamp.fromDate(new Date(date)),
+      date: Timestamp.fromDate(dzien),
       accountId: accountId || null,
       // Znacznik dziesięciny trzymamy tylko przy przychodach — przy wydatku
       // pole nie ma sensu i zaśmiecałoby zapytania o pulę.
@@ -173,6 +177,12 @@ export default function TransactionForm({ user, onClose, editData, defaultType, 
     if (transferEdit) {
       Object.assign(data, { category: 'Przelew', categoryId: 'transfer', categoryIcon: 'IconTransfer',
         subcategoryId: null, subcategoryLabel: null, subsubcategoryId: null, subsubcategoryLabel: null, tithe: false })
+    }
+    // Import z arkusza zapisał kwotę przeliczoną na złote — po zmianie kwoty
+    // albo waluty musi pójść za nią, inaczej statystyki liczą starą.
+    if (editData) {
+      const pln = amountPLNPoEdycji(editData, data)
+      if (pln !== undefined) data.amountPLN = pln === null ? deleteField() : pln
     }
     try {
       // Jeden atomowy zapis (writeBatch): transakcja + korekty sald razem.

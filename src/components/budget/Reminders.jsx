@@ -8,9 +8,10 @@ import { pl } from 'date-fns/locale'
 import { CatIcon, IconBell, IconClose } from '../Icons'
 import { fmt } from '../../utils/currency'
 import { bladSubskrypcji } from '../../utils/polaczenie'
-import { dueDayInMonth } from '../../utils/paymentLogic'
+import { dueDayInMonth, walutaPlatnosci } from '../../utils/paymentLogic'
 
-export default function Reminders({ user, onClose }) {
+export default function Reminders({ user, onClose, privateMode }) {
+  const [accounts, setAccounts] = useState([])
   const [payments, setPayments] = useState([])
   const [loading, setLoading]   = useState(true)
   useFallbackTimeout(() => setLoading(false))
@@ -22,6 +23,13 @@ export default function Reminders({ user, onClose }) {
       setLoading(false)
     }, bladSubskrypcji('regularPayments'))
   }, [user.uid])
+
+  useEffect(() => {
+    const q = query(collection(db, 'users', user.uid, 'accounts'), orderBy('createdAt', 'asc'))
+    return onSnapshot(q, snap => setAccounts(snap.docs.map(d => ({ id: d.id, ...d.data() }))), bladSubskrypcji('accounts'))
+  }, [user.uid])
+
+  const kwota = (p) => privateMode ? '••' : `${p.type === 'income' ? '+' : '-'}${fmt(p.amount, walutaPlatnosci(p, accounts))}`
 
   const today  = new Date()
   const todayDay = today.getDate()
@@ -83,7 +91,7 @@ export default function Reminders({ user, onClose }) {
                             </div>
                             <div style={{ textAlign: 'right' }}>
                               <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: p.type === 'income' ? '#27AE60' : 'var(--expense)' }}>
-                                {p.type === 'income' ? '+' : '-'}{fmt(p.amount)}
+                                {kwota(p)}
                               </p>
                               <p style={{ margin: '2px 0 0', fontSize: 11, color: isToday ? 'var(--accent)' : 'var(--text-muted)', fontWeight: isToday ? 700 : 400 }}>
                                 {isToday ? 'Dziś!' : `za ${days} ${days === 1 ? 'dzień' : 'dni'}`}
@@ -116,7 +124,7 @@ export default function Reminders({ user, onClose }) {
                             </p>
                           </div>
                           <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: p.type === 'income' ? '#27AE60' : 'var(--expense)' }}>
-                            {p.type === 'income' ? '+' : '-'}{fmt(p.amount)}
+                            {kwota(p)}
                           </p>
                         </div>
                       ))}
@@ -144,7 +152,7 @@ export default function Reminders({ user, onClose }) {
                             </p>
                           </div>
                           <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: p.type === 'income' ? '#27AE60' : 'var(--expense)' }}>
-                            {p.type === 'income' ? '+' : '-'}{fmt(p.amount)}
+                            {kwota(p)}
                           </p>
                         </div>
                       ))}

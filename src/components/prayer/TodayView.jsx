@@ -14,6 +14,7 @@ import { pl } from 'date-fns/locale'
 import { arrayRemove, arrayUnion, doc } from 'firebase/firestore'
 import { updateDoc } from '../../utils/zapis'
 import { useEffect, useMemo, useState } from 'react'
+import { odmiana } from '../../utils/odmiana'
 
 // Widok „Dziś" — prośby na dany dzień, z możliwością cofania się w tył.
 // Nad listą pasek filtrów: temat (tag), jak dawno się nie modliłam i w jakiej
@@ -214,7 +215,7 @@ export default function TodayView({ user, intentions, people, carMode }) {
           <p>{ukryte > 0 ? 'Filtry nie przepuściły żadnej prośby' : 'Brak próśb na ten dzień'}</p>
           <p className="list-empty-hint">
             {ukryte > 0
-              ? `${ukryte} ${ukryte === 1 ? 'prośba jest' : 'próśb jest'} poza filtrem — zmień temat albo próg „jak dawno"`
+              ? `${ukryte} ${odmiana(ukryte, 'prośba jest', 'prośby są', 'próśb jest')} poza filtrem — zmień temat albo próg „jak dawno"`
               : isToday ? 'Dodaj prośby w zakładce Osoby lub przy wydarzeniu w Kalendarzu' : 'Tego dnia nic nie zaplanowano'}
           </p>
         </div>

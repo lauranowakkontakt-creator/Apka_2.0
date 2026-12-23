@@ -14,7 +14,8 @@ import PersonBubble from '../PersonBubble'
 const INCOME_COLOR  = '#5FBF98' // var(--income)
 const EXPENSE_COLOR = '#E0673E' // var(--expense)
 
-export default function Debtors({ user, onClose }) {
+export default function Debtors({ user, onClose, privateMode }) {
+  const kwota = privateMode ? () => '••' : fmt
   const [debts, setDebts]       = useState([])
   const [loading, setLoading]   = useState(true)
   useFallbackTimeout(() => setLoading(false))
@@ -85,7 +86,7 @@ export default function Debtors({ user, onClose }) {
           </div>
           <div style={{ textAlign: 'right', flexShrink: 0 }}>
             <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: debt.settled ? 'var(--text-muted)' : color }}>
-              {fmt(debt.amount || 0)}
+              {kwota(debt.amount || 0)}
             </p>
           </div>
         </div>
@@ -117,11 +118,11 @@ export default function Debtors({ user, onClose }) {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                   <div style={{ background: 'var(--surface2)', borderRadius: 10, padding: '10px 14px' }}>
                     <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: '0 0 4px' }}>Winni mi</p>
-                    <p style={{ fontSize: 18, fontWeight: 700, margin: 0, color: 'var(--income)' }}>{fmt(totalTheyOwe)}</p>
+                    <p style={{ fontSize: 18, fontWeight: 700, margin: 0, color: 'var(--income)' }}>{kwota(totalTheyOwe)}</p>
                   </div>
                   <div style={{ background: 'var(--surface2)', borderRadius: 10, padding: '10px 14px' }}>
                     <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: '0 0 4px' }}>Jestem winna</p>
-                    <p style={{ fontSize: 18, fontWeight: 700, margin: 0, color: 'var(--expense)' }}>{fmt(totalIOwe)}</p>
+                    <p style={{ fontSize: 18, fontWeight: 700, margin: 0, color: 'var(--expense)' }}>{kwota(totalIOwe)}</p>
                   </div>
                 </div>
               )}

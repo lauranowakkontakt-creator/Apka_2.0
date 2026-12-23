@@ -10,7 +10,7 @@ import { CatIcon, IconClose, IconSearch } from '../Icons'
 import { sortTransactionsByDate } from '../../utils/txSort'
 import { bladSubskrypcji } from '../../utils/polaczenie'
 
-export default function SearchPanel({ user, onClose, onEdit }) {
+export default function SearchPanel({ user, onClose, onEdit, privateMode }) {
   const [all, setAll]           = useState([])
   const [search, setSearch]     = useState('')
   const [filterType, setType]   = useState('all')
@@ -63,7 +63,7 @@ export default function SearchPanel({ user, onClose, onEdit }) {
                 {t.description && <span className="t-desc">{t.description}</span>}
                 <span className="t-date">{t.date ? format(t.date, 'd MMM yyyy', { locale: pl }) : ''}</span>
               </div>
-              <span className={`t-amount ${t.type}`}>{t.type === 'income' ? '+' : '-'}{fmt(t.amount, t.currency)}</span>
+              <span className={`t-amount ${t.type}`}>{privateMode ? '••' : `${t.type === 'income' ? '+' : '-'}${fmt(t.amount, t.currency)}`}</span>
             </div>
           ))}
         </div>

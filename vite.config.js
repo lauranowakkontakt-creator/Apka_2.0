@@ -43,6 +43,12 @@ export default defineConfig(({ mode }) => {
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
+        // Krój pisma z Google — po pierwszym wczytaniu działa też bez sieci
+        runtimeCaching: [
+          { urlPattern: /^https:\/\/fonts\.googleapis\.com\//, handler: 'StaleWhileRevalidate', options: { cacheName: 'czcionki-css' } },
+          { urlPattern: /^https:\/\/fonts\.gstatic\.com\//, handler: 'CacheFirst',
+            options: { cacheName: 'czcionki', cacheableResponse: { statuses: [0, 200] }, expiration: { maxEntries: 20, maxAgeSeconds: 365 * 24 * 3600 } } },
+        ],
       },
       manifest: {
         name: 'Apka 2.0',

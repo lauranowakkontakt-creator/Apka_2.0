@@ -494,19 +494,19 @@ export default function Dashboard({ user, setHeaderExtras }) {
         </>
       )}
       {activeTab === 'accounts'  && <AccountsView user={user} privateMode={privateMode} />}
-      {activeTab === 'regular'   && <RegularPayments user={user} />}
-      {activeTab === 'shopping'  && <ShoppingList user={user} />}
+      {activeTab === 'regular'   && <RegularPayments user={user} privateMode={privateMode} />}
+      {activeTab === 'shopping'  && <ShoppingList user={user} privateMode={privateMode} />}
 
       {activeTab === 'transactions' && (
         <button aria-label="Dodaj" className="btn-add" onClick={() => setShowForm(true)}><IconPlus size={22} /></button>
       )}
 
       {modal === 'transfer'    && <TransferForm   user={user} onClose={() => setModal(null)} />}
-      {modal === 'search'      && <SearchPanel    user={user} onClose={() => setModal(null)} onEdit={(t) => { setModal(null); setEditTransaction(t); setShowForm(true) }} />}
-      {modal === 'tithe'       && <TitheView      user={user} onClose={() => setModal(null)} />}
-      {modal === 'goals'       && <SavingsGoals   user={user} onClose={() => setModal(null)} />}
-      {modal === 'reminders'   && <Reminders      user={user} onClose={() => setModal(null)} />}
-      {modal === 'debtors'     && <Debtors        user={user} onClose={() => setModal(null)} />}
+      {modal === 'search'      && <SearchPanel    user={user} privateMode={privateMode} onClose={() => setModal(null)} onEdit={(t) => { setModal(null); setEditTransaction(t); setShowForm(true) }} />}
+      {modal === 'tithe'       && <TitheView      user={user} privateMode={privateMode} onClose={() => setModal(null)} />}
+      {modal === 'goals'       && <SavingsGoals   user={user} privateMode={privateMode} onClose={() => setModal(null)} />}
+      {modal === 'reminders'   && <Reminders      user={user} privateMode={privateMode} onClose={() => setModal(null)} />}
+      {modal === 'debtors'     && <Debtors        user={user} privateMode={privateMode} onClose={() => setModal(null)} />}
       {modal === 'categories'  && <CategoriesView user={user} onClose={() => setModal(null)} />}
       {modal === 'import'      && <ImportView     user={user} onClose={() => setModal(null)} />}
 

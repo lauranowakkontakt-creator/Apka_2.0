@@ -1,10 +1,10 @@
 import { useState, useEffect, useMemo } from 'react'
-import { collection, query, orderBy, doc, limit } from 'firebase/firestore'
+import { collection, query, orderBy, doc, limit, where } from 'firebase/firestore'
 import { onSnapshot } from '../utils/subskrypcje'
 import { db } from '../firebase/config'
 import { format, subDays, addDays, parseISO, isPast, isToday } from 'date-fns'
 import { pl } from 'date-fns/locale'
-import { isMonthlyPaymentOn } from '../utils/paymentLogic'
+import { isMonthlyPaymentOn, walutaPlatnosci } from '../utils/paymentLogic'
 import { expandEvents } from '../utils/calendarRecurrence'
 import { eventsOnDate } from '../utils/calendarDay'
 import {
@@ -23,6 +23,7 @@ import { bladSubskrypcji } from '../utils/polaczenie'
 import { spalanie, terminyAuta, fmt1 } from '../utils/carLogic'
 import { podsumowanie as podsumowanieIpl, dawnoTemu, oczyscUkryte } from '../utils/iplLogic'
 import { MODULE_ACCENTS } from '../utils/moduleColors'
+import { dni, odmiana } from '../utils/odmiana'
 
 const TODAY = () => format(new Date(), 'yyyy-MM-dd')
 
@@ -67,12 +68,14 @@ export default function Pulpit({ user, onNavigate, visibleIds }) {
       onSnapshot(query(collection(db, 'users', user.uid, 'habitPauses'), orderBy('from', 'desc')),
         s => setPauses(s.docs.map(d => ({ id: d.id, ...d.data() }))), bladSubskrypcji('habitPauses')),
       // Rosnące kolekcje z limitem — Pulpit potrzebuje tylko świeżych wpisów
-      // (nastrój: 30 dni, zadania/prośby: aktywne), a bez limitu każda wizyta
+      // (nastrój: 30 dni, prośby: aktywne), a bez limitu każda wizyta
       // ściągałaby całą wieloletnią historię.
       onSnapshot(query(collection(db, 'users', user.uid, 'moodLogs'), orderBy('createdAt', 'desc'), limit(400)),
         s => setMoodLogs(s.docs.map(d => ({ id: d.id, ...d.data() }))), bladSubskrypcji('moodLogs')),
-      onSnapshot(query(collection(db, 'users', user.uid, 'todos'), orderBy('createdAt', 'desc'), limit(400)),
-        s => setTodos(s.docs.map(d => ({ id: d.id, ...d.data() }))), bladSubskrypcji('todos')),
+      // Zadania: tylko nieukończone, za to wszystkie — limit po dacie dodania
+      // gubił stare, wciąż niezrobione zadania.
+      onSnapshot(query(collection(db, 'users', user.uid, 'todos'), where('done', '==', false)),
+        s => setTodos(s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0))), bladSubskrypcji('todos')),
       onSnapshot(query(collection(db, 'users', user.uid, 'calendarEvents'), orderBy('date', 'asc')),
         s => setEvents(s.docs.map(d => ({ id: d.id, ...d.data() }))), bladSubskrypcji('calendarEvents')),
       onSnapshot(query(collection(db, 'users', user.uid, 'prayerIntentions'), orderBy('createdAt', 'desc'), limit(300)),
@@ -98,6 +101,9 @@ export default function Pulpit({ user, onNavigate, visibleIds }) {
   }, [user.uid])
 
   const today = TODAY()
+  const privateMode = (() => {
+    try { return localStorage.getItem('mw_privateMode') === 'true' } catch { return false }
+  })()
 
   /* ── AUTO ── spalanie gazu (albo benzyny, gdy gazu nie ma) i najbliższy termin */
   const autoStat = useMemo(() => {
@@ -229,21 +235,17 @@ export default function Pulpit({ user, onNavigate, visibleIds }) {
     // Płatności (miesięczne, w dniu, jeszcze nieodhaczone)
     const period = format(d, 'yyyy-MM')
     payments.filter(p => isMonthlyPaymentOn(p, d) && !p.donePeriods?.includes(period)).forEach(p => {
-      items.push({ key: 'pm-' + p.id + '-' + dateStr, module: 'budget', color: '#E0B15A', time: null, label: p.name, meta: `${p.type === 'income' ? '+' : '−'}${fmt(p.amount)}` })
+      items.push({ key: 'pm-' + p.id + '-' + dateStr, module: 'budget', color: '#E0B15A', time: null, label: p.name, meta: privateMode ? '••' : `${p.type === 'income' ? '+' : '−'}${fmt(p.amount, walutaPlatnosci(p, accounts))}` })
     })
     // Sortuj: z godziną najpierw (wg godziny), reszta po. Pozycje z ukrytych
     // modułów odpadają — skoro apka jest schowana, nie ma jej też w agendzie.
     return items.filter(it => shows(it.module)).sort((a, b) => (a.time ? 0 : 1) - (b.time ? 0 : 1) || (a.time || '').localeCompare(b.time || ''))
   }
-  const agenda         = useMemo(() => buildAgenda(today),    [events, todos, payments, today, visibleIds])
-  const agendaTomorrow = useMemo(() => buildAgenda(tomorrow), [events, todos, payments, tomorrow, visibleIds])
+  const agenda         = useMemo(() => buildAgenda(today),    [events, todos, payments, accounts, privateMode, today, visibleIds])
+  const agendaTomorrow = useMemo(() => buildAgenda(tomorrow), [events, todos, payments, accounts, privateMode, tomorrow, visibleIds])
 
   const habitsLeft = habitsStat.due - habitsStat.done
   const prayerLeft = prayerStat.active - prayerStat.prayedToday
-
-  const privateMode = (() => {
-    try { return localStorage.getItem('mw_privateMode') === 'true' } catch { return false }
-  })()
 
   const dateLabel = format(new Date(), 'EEEE, d MMMM', { locale: pl })
 
@@ -289,10 +291,10 @@ export default function Pulpit({ user, onNavigate, visibleIds }) {
           </div>
           <div className="pulpit-sub">
             {privateMode
-              ? `${budget.count} ${budget.count === 1 ? 'konto' : 'kont'}`
+              ? `${budget.count} ${odmiana(budget.count, 'konto', 'konta', 'kont')}`
               : budget.others.length > 0
                 ? budget.others.map(([c, v]) => `${Math.round(v)} ${c}`).join(' · ')
-                : `Saldo łączne · ${budget.count} ${budget.count === 1 ? 'konto' : 'kont'}`}
+                : `Saldo łączne · ${budget.count} ${odmiana(budget.count, 'konto', 'konta', 'kont')}`}
           </div>
           {!privateMode && budget.hasInvest && (
             <div className="pulpit-sub" style={{ marginTop: 2 }}>
@@ -342,7 +344,7 @@ export default function Pulpit({ user, onNavigate, visibleIds }) {
         {shows('todo') && (
         <PulpitCard accent={MODULE_ACCENTS.todo} Icon={IconTodo} label="To-do" onClick={() => onNavigate('todo')}>
           <div className="pulpit-value" style={{ fontSize: 26 }}>
-            {todoStat.active}<span className="pulpit-value-dim"> {todoStat.active === 1 ? 'zadanie' : 'zadań'}</span>
+            {todoStat.active}<span className="pulpit-value-dim"> {odmiana(todoStat.active, 'zadanie', 'zadania', 'zadań')}</span>
           </div>
           <div className="pulpit-sub" style={{ color: todoStat.overdue > 0 ? 'var(--expense)' : 'var(--text-muted)' }}>
             {todoStat.overdue > 0
@@ -360,7 +362,7 @@ export default function Pulpit({ user, onNavigate, visibleIds }) {
           </div>
           <div className="pulpit-sub" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
             {prayerStat.streak > 0
-              ? <><IconFlame size={11} style={{ color: '#C9A24A' }} /> {prayerStat.streak} dni serii</>
+              ? <><IconFlame size={11} style={{ color: '#C9A24A' }} /> {prayerStat.streak} {dni(prayerStat.streak)} serii</>
               : 'modlono dziś'}
           </div>
         </PulpitCard>

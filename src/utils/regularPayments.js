@@ -108,11 +108,13 @@ async function bookPaymentOnce(uid, p, period, date = null) {
 // niezależnie od tego, czy użytkownik wejdzie w zakładkę „Regularne".
 // Księguje też okresy POMINIĘTE (apka nieotwierana przez miesiąc) — każdy pod
 // datą swojej płatności; patrz naleznePeriods w paymentLogic.js.
-export function useRegularPaymentsProcessor(uid) {
+export function useRegularPaymentsProcessor(uid, dzien) {
   const processed = useRef(new Set())
+  // Nowy dzień (`dzien`) sprawdza należności od nowa, ale pamięci tego, co już
+  // zaksięgowane, nie czyści — robi to tylko zmiana konta.
+  useEffect(() => { processed.current.clear() }, [uid])
   useEffect(() => {
     if (!uid) return
-    processed.current.clear()
     const q = query(collection(db, 'users', uid, 'regularPayments'), orderBy('createdAt', 'asc'))
     return onSnapshot(q, snap => {
       snap.docs.forEach(d => {
@@ -145,5 +147,5 @@ export function useRegularPaymentsProcessor(uid) {
         })()
       })
     }, bladSubskrypcji('regularPayments'))
-  }, [uid])
+  }, [uid, dzien])
 }

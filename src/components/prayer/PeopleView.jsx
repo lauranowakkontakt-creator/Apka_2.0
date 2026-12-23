@@ -7,6 +7,7 @@ import { differenceInDays, parseISO } from 'date-fns'
 import { useMemo, useState } from 'react'
 import { czyZaplanowana } from '../../utils/prayerAnswered'
 import { dniTemu } from '../../utils/prayerList'
+import { odmiana } from '../../utils/odmiana'
 
 // Lista osób, za które się modlisz — wejście do modułu Modlitwa.
 // Sortowanie: najbardziej zaniedbani u góry (patrz utils/prayerStats).
@@ -165,7 +166,7 @@ export default function PeopleView({ user, people, intentions, carMode, onSelect
                         <span style={{ fontSize: 8, padding: '1px 5px', borderRadius: 4, background: 'var(--surface3)', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>Ukr.</span>
                       </p>
                       <p style={{ margin: '2px 0 0', fontSize: 11, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 3 }}>
-                        {all.length} {all.length === 1 ? 'prośba' : 'próśb'} · <IconPrayer size={10} /> ×{prays}
+                        {all.length} {odmiana(all.length, 'prośba', 'prośby', 'próśb')} · <IconPrayer size={10} /> ×{prays}
                       </p>
                     </div>
                     <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>

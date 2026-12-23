@@ -9,6 +9,7 @@ import PersonBubble from '../PersonBubble'
 import EmotionWheel from './EmotionWheel'
 import { DOMYSLNE_CZYNNIKI } from '../../utils/moodFactors'
 import { chwileWpisu, podsumujDzien, posortujChwile, nowaChwilaId, polaczChwile, polaczNotatki } from '../../utils/moodEntry'
+import { odmiana } from '../../utils/odmiana'
 import { MOODS, MoodFace, moodDla, kicker, ChipPicker, Skala5, AddChip, INNE_EMOCJE, RATING_CATS, RATING_W_FORMULARZU,
   CUSTOM_COLORS, TODAY, idZNazwy, findFactor, findEmotion } from './wspolne'
 
@@ -207,7 +208,7 @@ export default function MoodEntryForm({ user, date, ust, zapiszUst, people = [],
               <PoleDnia dzien={dzien} onZmien={zmienDzien} odRazu={dzienWlasny} />
             </label>
             {zajety ? <span className="mood-day-bar-info">ten dzień ma już wpis — chwile zostaną do niego dopisane</span>
-              : chwile.length > (istniejaca ? 1 : 0) && <span className="mood-day-bar-info">{chwile.length} {chwile.length === 1 ? 'chwila' : 'chwile'} tego dnia</span>}
+              : chwile.length > (istniejaca ? 1 : 0) && <span className="mood-day-bar-info">{chwile.length} {odmiana(chwile.length, 'chwila', 'chwile', 'chwil')} tego dnia</span>}
           </div>
         )}
         onDzien={(c) => { if (c) setChwile(wstaw(c)); setWidok('dzien') }}

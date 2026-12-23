@@ -28,7 +28,7 @@ const startSeed = seed
 const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296 }
 const pick = (a) => a[Math.floor(rnd() * a.length)]
 
-const MODULY = ['Pulpit', 'Finanse', 'Nawyki', 'To-do', 'Kalendarz', 'Modlitwa', 'Biblia', 'Osoby', 'Sen', 'Wdzięcznik', 'Nastrój']
+const MODULY = ['Pulpit', 'Finanse', 'Nawyki', 'To-do', 'Kalendarz', 'Modlitwa', 'Biblia', 'Osoby', 'Sen', 'Wdzięcznik', 'Wspomnik', 'Nastrój', 'Auto', 'IPL']
 const WIDOKI = [{ nazwa: 'komputer', width: 1400, height: 900 }, { nazwa: 'telefon', width: 390, height: 844 }]
 const OMIJAJ = /wyloguj|usuń|usun|wyczyść|wyczysc|skasuj|losuj|nowe dane|reset|zresetuj|eksport|import|pobierz/i
 const TEKSTY = ['test', 'Ąćęłńóśźż', '#drzewo i potem', '@Kasia', '...', '0', '-5', '99999999', 'x'.repeat(120), '<b>x</b>', '', ' ']

@@ -12,6 +12,7 @@ import { isTransfer } from '../../utils/categories'
 import { bladSubskrypcji } from '../../utils/polaczenie'
 import { useCategoryColors } from '../../utils/useCategoryColors'
 import { inPLN, investedNet, isInvestmentFlow } from '../../utils/moneyFlow'
+import { odmiana } from '../../utils/odmiana'
 
 const MONTH_NAMES = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru']
 
@@ -265,7 +266,7 @@ export default function StatsPanel({ user, privateMode = false, rok, onRokChange
       </Sekcja>
 
               {years.length > 0 && (
-                <Sekcja szeroka id="fin-lata" tytul="Przez wszystkie lata" domyslnie podsumowanie={`${years.length} ${years.length === 1 ? 'rok' : 'lat'}`}>
+                <Sekcja szeroka id="fin-lata" tytul="Przez wszystkie lata" domyslnie podsumowanie={`${years.length} ${odmiana(years.length, 'rok', 'lata', 'lat')}`}>
                   <Kafle min={130} items={[
                     { label: 'Średnio / rok · przychody', value: `+${money(allTime.income / years.length)}`, color: 'var(--income)' },
                     { label: 'Średnio / rok · wydatki', value: `−${money(allTime.expense / years.length)}`, color: 'var(--expense)' },

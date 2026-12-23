@@ -4,6 +4,7 @@ import { format, parseISO } from 'date-fns'
 import { pl } from 'date-fns/locale'
 import { eventHasPerson } from './wspolne'
 import { useState } from 'react'
+import { odmiana } from '../../utils/odmiana'
 
 // Osoby w Kalendarzu — wydarzenia zgrupowane po osobie, plus archiwizacja.
 
@@ -35,7 +36,7 @@ export default function PeopleView({ calPeople, events, categories, onManage, on
             </div>
             <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 1 }}>
               {archived
-                ? `${totalEvents} ${totalEvents === 1 ? 'wydarzenie' : 'wydarzeń'} w historii`
+                ? `${totalEvents} ${odmiana(totalEvents, 'wydarzenie', 'wydarzenia', 'wydarzeń')} w historii`
                 : (upcoming.length > 0 ? `${upcoming.length} nadchodzących wydarzeń` : 'Nic zaplanowanego')}
             </div>
           </div>

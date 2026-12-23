@@ -45,6 +45,7 @@ import { getLayout, saveLayout, applyLayout, visibleModules, navModules } from '
 import { getCurrencyCode } from './utils/currency'
 import { useSynchronizujIkonyKategorii } from './utils/useSynchronizujIkony'
 import { useRegularPaymentsProcessor } from './utils/regularPayments'
+import { useDzien } from './utils/useDzien'
 import { useModalA11y } from './utils/useModalA11y'
 import { usePolaDaty } from './utils/usePolaDaty'
 import { MODULE_ACCENTS } from './utils/moduleColors'
@@ -138,7 +139,10 @@ export default function App() {
   const handleModuleIconChange = () => setBaseModules(buildModules())
 
   // Auto-księgowanie regularnych płatności w tle — działa zawsze, nie tylko w zakładce „Regularne"
-  useRegularPaymentsProcessor(user?.uid)
+  // Po północy moduły startują od nowa z dzisiejszą datą, a płatności AUTO
+  // księgują się także wtedy, gdy apka jest otwarta przez kilka dni.
+  const dzien = useDzien()
+  useRegularPaymentsProcessor(user?.uid, dzien)
   useModalA11y()
   usePolaDaty()
 
@@ -325,7 +329,7 @@ export default function App() {
         </div>
 
         {/* Content */}
-        <div className="content" key={activeModule}>
+        <div className="content" key={`${activeModule}-${dzien}`}>
           <div className="content-inner">
             {/* Nad treścią każdego modułu — brak sieci i padnięte subskrypcje
                 dotyczą wszystkich tak samo, więc jedno miejsce zamiast banera

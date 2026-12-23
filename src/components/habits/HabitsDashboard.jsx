@@ -34,6 +34,7 @@ import { isPausedDay, isHabitDue, getStreak, getBestStreak, toggleStepDone, isCh
   amountStats, formatAmount } from '../../utils/habitLogic'
 import { bladSubskrypcji } from '../../utils/polaczenie'
 import { MODULE_ACCENTS } from '../../utils/moduleColors'
+import { dni } from '../../utils/odmiana'
 
 const SHOW_DAY_RHYTHM = false
 
@@ -363,12 +364,12 @@ export default function HabitsDashboard({ user, setHeaderExtras }) {
                 </div>
                 {maxStreak > 0 && (
                   <div style={{ color: 'var(--warn)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap', marginTop: 4 }}>
-                    <IconFlame size={13}/> <span className="mono" style={{ fontSize: 11.5 }}>{maxStreak} dni serii</span>
+                    <IconFlame size={13}/> <span className="mono" style={{ fontSize: 11.5 }}>{maxStreak} {dni(maxStreak)} serii</span>
                   </div>
                 )}
                 {recordStreak > 0 && (
                   <div className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 3, whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 4 }}>
-                    <IconStar size={11} style={{ color: 'var(--text-muted)' }} /> rekord: {recordStreak} dni
+                    <IconStar size={11} style={{ color: 'var(--text-muted)' }} /> rekord: {recordStreak} {dni(recordStreak)}
                   </div>
                 )}
               </div>
@@ -449,7 +450,7 @@ export default function HabitsDashboard({ user, setHeaderExtras }) {
                 <div className="row" style={{ gap: 7, marginTop: 3 }}>
                   {streak > 0 && <>
                     <IconFlame size={12} style={{ color: 'var(--warn)' }} />
-                    <span className="mono" style={{ fontSize: 10.5, color: 'var(--warn)' }}>{streak} dni</span>
+                    <span className="mono" style={{ fontSize: 10.5, color: 'var(--warn)' }}>{streak} {dni(streak)}</span>
                   </>}
                   <span className="mono" style={{ fontSize: 9.5, color: isExtra && done ? color : 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '.04em' }}>
                     {streak > 0 && '· '}{isExtra ? (done ? '+1 do serii' : 'dodatkowy') : (cat?.label || '')}
@@ -833,9 +834,9 @@ export default function HabitsDashboard({ user, setHeaderExtras }) {
                     <Ring value={pct} size={78} thickness={8} color={color} label={ringSub} />
                     <div style={{ minWidth: 0 }}>
                       <div style={{ color: 'var(--warn)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <IconFlame size={14} /> <span className="mono" style={{ fontSize: 13 }}>{streak} dni serii</span>
+                        <IconFlame size={14} /> <span className="mono" style={{ fontSize: 13 }}>{streak} {dni(streak)} serii</span>
                       </div>
-                      <div className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 6 }}>rekord: {best} dni</div>
+                      <div className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 6 }}>rekord: {best} {dni(best)}</div>
                       {/* Przy nawyku na czas sam procent mowi za malo — suma to
                           to, co sie z niego naprawde pamieta. */}
                       {miary && miary.total > 0 && (

@@ -11,6 +11,7 @@ import { wPaczkach } from '../../utils/zapisWPaczkach'
 import { toast } from '../Toast'
 import { collection, getDocs } from 'firebase/firestore'
 import { useEffect, useMemo, useState } from 'react'
+import { odmiana } from '../../utils/odmiana'
 
 // Import snów z pliku (Dreamy, kopia z tej apki, ogólna lista JSON) oraz dopasowanie
 // osób i symboli w snach, które już są. Wzorowane na imporcie budżetu: najpierw plan
@@ -299,7 +300,7 @@ export default function DreamImport({ user, onDone }) {
             <Check key={r.id} checked={!peopleOff.has(r.id)}
               onChange={on => setPeopleOff(s => { const n = new Set(s); on ? n.delete(r.id) : n.add(r.id); return n })}>
               <span style={{ display: 'inline-block', width: 9, height: 9, borderRadius: '50%', background: colorOf(r.id), marginRight: 8 }} />
-              {nameOf(r.id)} <span style={{ color: 'var(--text-muted)' }}>· {r.n} {r.n === 1 ? 'sen' : 'snów'}</span>
+              {nameOf(r.id)} <span style={{ color: 'var(--text-muted)' }}>· {r.n} {odmiana(r.n, 'sen', 'sny', 'snów')}</span>
             </Check>
           ))}
         </>
@@ -333,7 +334,7 @@ export default function DreamImport({ user, onDone }) {
                 <input type="checkbox" checked={!!st.on} onChange={e => setNewPeople(m => ({ ...m, [c.name]: { ...st, on: e.target.checked } }))} />
                 <input className="form-input" value={st.name} maxLength={40} style={{ flex: 1, minWidth: 0 }}
                   onChange={e => setNewPeople(m => ({ ...m, [c.name]: { ...st, name: e.target.value } }))} />
-                <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>{c.count} {c.count === 1 ? 'sen' : 'snów'}</span>
+                <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>{c.count} {odmiana(c.count, 'sen', 'sny', 'snów')}</span>
               </div>
             )
           })}

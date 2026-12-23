@@ -11,7 +11,8 @@ import { ColorPicker } from '../Pickers'
 import { APP_COLORS } from '../../utils/palette'
 import { bladSubskrypcji } from '../../utils/polaczenie'
 
-export default function SavingsGoals({ user, onClose }) {
+export default function SavingsGoals({ user, onClose, privateMode }) {
+  const kwota = privateMode ? () => '••' : fmt
   const [goals, setGoals]       = useState([])
   const [loading, setLoading]   = useState(true)
   useFallbackTimeout(() => setLoading(false))
@@ -50,11 +51,11 @@ export default function SavingsGoals({ user, onClose }) {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                   <div style={{ background: 'var(--surface2)', borderRadius: 10, padding: '10px 14px' }}>
                     <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: '0 0 4px' }}>Cel łączny</p>
-                    <p style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>{fmt(totalTarget)}</p>
+                    <p style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>{kwota(totalTarget)}</p>
                   </div>
                   <div style={{ background: 'var(--surface2)', borderRadius: 10, padding: '10px 14px' }}>
                     <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: '0 0 4px' }}>Odłożone łącznie</p>
-                    <p style={{ fontSize: 18, fontWeight: 700, margin: 0, color: 'var(--income)' }}>{fmt(totalSaved)}</p>
+                    <p style={{ fontSize: 18, fontWeight: 700, margin: 0, color: 'var(--income)' }}>{kwota(totalSaved)}</p>
                   </div>
                 </div>
               )}
@@ -94,7 +95,7 @@ export default function SavingsGoals({ user, onClose }) {
                             {goal.notes && <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{goal.notes}</p>}
                             {goal.noTarget && (
                               <p style={{ margin: '4px 0 0', fontSize: 13, fontWeight: 700, color: 'var(--income)' }}>
-                                {fmt(goal.currentAmount || 0)} odłożone
+                                {kwota(goal.currentAmount || 0)} odłożone
                               </p>
                             )}
                           </div>
@@ -107,15 +108,15 @@ export default function SavingsGoals({ user, onClose }) {
                         {pct !== null && (
                           <>
                             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6, fontSize: 13 }}>
-                              <span style={{ color: 'var(--income)', fontWeight: 700 }}>{fmt(goal.currentAmount || 0)}</span>
-                              <span style={{ color: 'var(--text-muted)' }}>cel: {fmt(goal.targetAmount || 0)}</span>
+                              <span style={{ color: 'var(--income)', fontWeight: 700 }}>{kwota(goal.currentAmount || 0)}</span>
+                              <span style={{ color: 'var(--text-muted)' }}>cel: {kwota(goal.targetAmount || 0)}</span>
                             </div>
                             <div className="progress-bar-wrap" style={{ height: 8, borderRadius: 6 }}>
                               <div className="progress-bar" style={{ width: `${pct}%`, background: pct >= 100 ? 'var(--income)' : color, borderRadius: 6 }} />
                             </div>
                             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, fontSize: 11, color: 'var(--text-muted)' }}>
                               <span style={{ fontWeight: 600 }}>{Math.round(pct)}%</span>
-                              {pct < 100 && <span>brakuje {fmt(remaining)}</span>}
+                              {pct < 100 && <span>brakuje {kwota(remaining)}</span>}
                               {pct >= 100 && <span style={{ color: 'var(--income)', fontWeight: 600 }}>Cel osiągnięty!</span>}
                             </div>
                           </>

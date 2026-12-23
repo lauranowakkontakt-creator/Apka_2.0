@@ -1,4 +1,6 @@
 import { Component } from 'react'
+import { log } from '../utils/logger'
+import { bladWczytaniaModulu, wolnoPrzeladowac } from '../utils/bladModulu'
 
 // Łapie błędy renderowania w module, żeby NIE wygaszały całej aplikacji
 // (biały ekran). Pokazuje komunikat zamiast pustego ekranu i pozwala spróbować
@@ -11,8 +13,14 @@ export default class ErrorBoundary extends Component {
   }
 
   componentDidCatch(error, info) {
-    // Log do konsoli — pomocne przy diagnozie rzadkich awarii
-    console.error('Błąd modułu:', error, info?.componentStack)
+    // Do dziennika (Ustawienia → Diagnostyka) — na telefonie konsoli nie widać
+    log.blad('modul', `awaria widoku „${this.props.moduleId}"`, error, { gdzie: info?.componentStack?.trim().split('\n')[0]?.trim() })
+    // Nowa wersja apki na serwerze, a ta karta ma starą — wystarczy przeładować
+    if (bladWczytaniaModulu(error)) {
+      let pamiec = null
+      try { pamiec = window.sessionStorage } catch { /* tryb prywatny */ }
+      if (pamiec && wolnoPrzeladowac(pamiec, Date.now(), navigator.onLine !== false)) window.location.reload()
+    }
   }
 
   // Reset gdy zmieni się moduł (przełączenie aplikacji)
@@ -40,7 +48,7 @@ export default class ErrorBoundary extends Component {
             </p>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button onClick={() => this.setState({ error: null })} style={{
+            <button onClick={() => (bladWczytaniaModulu(this.state.error) ? window.location.reload() : this.setState({ error: null }))} style={{
               padding: '10px 18px', borderRadius: 10, border: 'none', cursor: 'pointer',
               background: 'var(--accent)', color: '#fff', fontSize: 14, fontWeight: 600, fontFamily: 'inherit',
             }}>Spróbuj ponownie</button>

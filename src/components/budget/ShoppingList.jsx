@@ -17,7 +17,8 @@ import { bladSubskrypcji } from '../../utils/polaczenie'
 
 const COLORS = ['#C94B28','#6366f1','#f59e0b','#10b981','#3b82f6','#8b5cf6','#ec4899','#14b8a6']
 
-export default function ShoppingList({ user }) {
+export default function ShoppingList({ user, privateMode }) {
+  const kwota = privateMode ? () => '••' : fmt
   const [items, setItems]       = useState([])
   const [shopCats, setShopCats] = useState(null)
   const [loading, setLoading]   = useState(true)
@@ -77,7 +78,7 @@ export default function ShoppingList({ user }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <p style={{ margin: 0, fontSize: 11, color: 'var(--text-muted)' }}>
-            {planned.length} do kupienia · szacunkowo {fmt(planned.reduce((s, i) => s + (i.estimatedPrice || 0), 0))}
+            {planned.length} do kupienia · szacunkowo {kwota(planned.reduce((s, i) => s + (i.estimatedPrice || 0), 0))}
           </p>
         </div>
         <div style={{ display: 'flex', gap: 6 }}>
@@ -105,7 +106,7 @@ export default function ShoppingList({ user }) {
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <p style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>{item.name}</p>
                       <p style={{ margin: '2px 0 0', fontSize: 11, color: 'var(--text-muted)' }}>
-                        {cat?.label}{item.estimatedPrice ? ` · ~${fmt(item.estimatedPrice)}` : ''}
+                        {cat?.label}{item.estimatedPrice ? ` · ~${kwota(item.estimatedPrice)}` : ''}
                         {item.note ? ` · ${item.note}` : ''}
                       </p>
                     </div>
@@ -149,7 +150,7 @@ export default function ShoppingList({ user }) {
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <p style={{ margin: 0, fontSize: 14, fontWeight: 600, textDecoration: 'line-through', color: 'var(--text-muted)' }}>{item.name}</p>
                     <p style={{ margin: '2px 0 0', fontSize: 11, color: 'var(--text-muted)' }}>
-                      {item.boughtDate} · zapłacono {fmt(item.boughtPrice || 0)}
+                      {item.boughtDate} · zapłacono {kwota(item.boughtPrice || 0)}
                     </p>
                   </div>
                   <button aria-label="Usuń" className="t-btn delete" onClick={() => handleDelete(item.id)}><IconTrash size={13} /></button>

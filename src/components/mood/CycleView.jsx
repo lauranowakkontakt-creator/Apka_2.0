@@ -11,6 +11,7 @@ import { statystykiCyklu, dzienCyklu, fazaCyklu, prognozaCyklu, zakresyFaz, poso
   FAZY, KOLEJNOSC_FAZ } from '../../utils/cycleLogic'
 import { nastrojDni, nastrojWGrupach, MIN_DNI } from '../../utils/moodFactors'
 import { fmt10, TODAY } from './wspolne'
+import { odmiana } from '../../utils/odmiana'
 
 const dzienSlownie = (k) => format(new Date(k + 'T12:00:00'), 'd MMMM', { locale: pl })
 const dni = (n) => (n === 1 ? 'dzień' : 'dni')
@@ -92,7 +93,7 @@ export default function CycleView({ user, okresy, moodLogs, formularz, setFormul
         <p className="mood-note" style={{ margin: 0 }}>Ostatnie cykle: od {stat.najkrotszy} do {stat.najdluzszy} dni — o tyle może przesunąć się prognoza.</p>
       )}
 
-      <Rozwijana id="cykl-historia" tytul="Historia" podsumowanie={`${historia.length} ${historia.length === 1 ? 'okres' : 'okresów'}`}>
+      <Rozwijana id="cykl-historia" tytul="Historia" podsumowanie={`${historia.length} ${odmiana(historia.length, 'okres', 'okresy', 'okresów')}`}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         {trwa && <button type="button" className="mood-btn-ghost sm" onClick={() => setFormularz(true)}>Dodaj inny okres</button>}
         {historia.map((o, i) => {

@@ -53,6 +53,7 @@ export default function ImportView({ user, onClose }) {
   const [existingState, setExistingState] = useState('ok')
   const [overrides, setOverrides] = useState({})      // line → { include?, categoryId? }
   const [saving, setSaving]     = useState(false)
+  const [catsRead, setCatsRead] = useState(false) // bez odczytu import nadpisałby własne kategorie domyślnymi
   const [error, setError]       = useState('')
 
   useEffect(() => {
@@ -64,6 +65,7 @@ export default function ImportView({ user, onClose }) {
       }).catch(() => {})
     getDoc(doc(db, 'users', user.uid, 'settings', 'categories'))
       .then(d => {
+        setCatsRead(true)
         if (!d.exists()) return
         setOwnCats(!!(d.data().expense?.length || d.data().income?.length))
         if (d.data().expense?.length) setExpCats(d.data().expense)
@@ -227,6 +229,7 @@ export default function ImportView({ user, onClose }) {
 
   const doImportReviewed = async () => {
     if (!chosen.length || left) return
+    if (!catsRead) { setError('Nie udało się wczytać Twoich kategorii — sprawdź połączenie i otwórz import jeszcze raz'); return }
     setSaving(true); setError('')
     const base = ['users', user.uid]
     try {

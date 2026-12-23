@@ -10,6 +10,7 @@ import { doc } from 'firebase/firestore'
 import { deleteDoc, updateDoc } from '../../utils/zapis'
 import { useMemo, useState } from 'react'
 import { MODULE_ACCENTS } from '../../utils/moduleColors'
+import { odmiana } from '../../utils/odmiana'
 
 // Archiwum zakończonych próśb, z możliwością przywrócenia.
 
@@ -109,7 +110,7 @@ export default function ArchiveView({ user, intentions, people }) {
                     {person ? person.name : 'Bez osoby'}
                   </span>
                   <span style={{ fontSize: 10, color: 'var(--text-muted)', marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 3 }}>
-                    {items.length} {items.length === 1 ? 'prośba' : 'próśb'} · <IconPrayer size={10} />×{groupPrays}
+                    {items.length} {odmiana(items.length, 'prośba', 'prośby', 'próśb')} · <IconPrayer size={10} />×{groupPrays}
                   </span>
                 </div>
 

@@ -11,11 +11,13 @@ import { CatIcon, IconEdit, IconTrash, IconCheck, IconCalendar, IconRepeat } fro
 import RegularPaymentForm from './RegularPaymentForm'
 import { toast } from '../Toast'
 import { periodKey, isPaymentActive, addTransactionForPayment, removeTransactionForPayment } from '../../utils/regularPayments'
+import { stalyWydatekMiesieczny, walutaPlatnosci } from '../../utils/paymentLogic'
 import { bladSubskrypcji } from '../../utils/polaczenie'
 
 const FREQ_LABELS = { monthly: 'miesięcznie', weekly: 'tygodniowo', yearly: 'rocznie' }
 
-export default function RegularPayments({ user }) {
+export default function RegularPayments({ user, privateMode }) {
+  const kwota = privateMode ? () => '••' : fmt
   const [payments, setPayments] = useState([])
   const [accounts, setAccounts] = useState([])
   const [loading, setLoading]   = useState(true)
@@ -56,9 +58,7 @@ export default function RegularPayments({ user }) {
     await usunZCofnieciem(doc(db, 'users', user.uid, 'regularPayments', id), 'Usunięto płatność')
   }
 
-  const totalMonthly = payments
-    .filter(p => p.frequency === 'monthly' && p.type === 'expense')
-    .reduce((s, p) => s + p.amount, 0)
+  const totalMonthly = stalyWydatekMiesieczny(payments, accounts)
 
   const getAccount = (id) => accounts.find(a => a.id === id)
 
@@ -72,8 +72,8 @@ export default function RegularPayments({ user }) {
     <div className="regular-payments">
       {payments.length > 0 && (
         <div className="regular-summary">
-          <span className="regular-summary-label">Suma stałych wydatków / miesiąc</span>
-          <span className="regular-summary-amount">{fmt(totalMonthly)}</span>
+          <span className="regular-summary-label">Stałe wydatki średnio na miesiąc</span>
+          <span className="regular-summary-amount">{kwota(totalMonthly)}</span>
         </div>
       )}
 
@@ -128,7 +128,7 @@ export default function RegularPayments({ user }) {
                   </div>
                   <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
                     <span style={{ fontSize: 15, fontWeight: 700, color: p.type === 'income' ? '#27AE60' : 'var(--expense)' }}>
-                      {p.type === 'income' ? '+' : '-'}{fmt(p.amount)}
+                      {p.type === 'income' ? '+' : '-'}{kwota(p.amount, walutaPlatnosci(p, accounts))}
                     </span>
                     <div style={{ display: 'flex', gap: 4 }}>
                       {active && !done && (

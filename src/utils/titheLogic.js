@@ -7,6 +7,8 @@
 //  * zaznaczone przychody zbierają się w pulę; po oddaniu dziesięciny
 //    dostają `titheSettledAt` i znikają z puli (zaczyna się od zera).
 
+import { inPLN } from './moneyFlow.js'
+
 export const DEFAULT_PERCENT = 10
 export const TITHE_CATEGORY_ID = 'dziesiecina'
 export const TITHE_CATEGORY = {
@@ -33,13 +35,14 @@ export function normalizeTitheSettings(raw) {
 export const countsToTithe = (t) =>
   t?.type === 'income' && t?.tithe === true && !t?.titheSettledAt
 
-// Pula: nierozliczone, zaznaczone przychody.
+// Pula: nierozliczone, zaznaczone przychody. Podstawa w walucie głównej —
+// 100 € to nie 100 zł.
 export function tithePool(transactions = []) {
   const items = transactions.filter(countsToTithe)
   return {
     items,
     count: items.length,
-    base: round2(items.reduce((s, t) => s + (Number(t.amount) || 0), 0)),
+    base: round2(items.reduce((s, t) => s + inPLN(t), 0)),
   }
 }
 

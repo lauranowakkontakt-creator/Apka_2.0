@@ -71,5 +71,6 @@ test('remainingText — krótka lista wypisana wprost', () => {
 
 test('remainingText — długa lista skraca z licznikiem', () => {
   assert.equal(remainingText(['a', 'b', 'c', 'd'], { max: 3 }), 'a, b, c i 1 inne')
-  assert.equal(remainingText(['a', 'b', 'c', 'd', 'e'], { max: 3 }), 'a, b, c i 2 innych')
+  assert.equal(remainingText(['a', 'b', 'c', 'd', 'e'], { max: 3 }), 'a, b, c i 2 inne')
+  assert.equal(remainingText(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], { max: 3 }), 'a, b, c i 5 innych')
 })

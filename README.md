@@ -1,8 +1,8 @@
 # Apka 2.0
 
 > Druga wersja „Apki", rozwijana osobno od pierwszej (repo `Aplikacja`).
-> **Nie korzysta z bazy starej Apki** — na razie działa wyłącznie lokalnie,
-> na emulatorach Firebase. Własny projekt Firebase dojdzie później.
+> **Nie korzysta z bazy starej Apki** — ma własny projekt Firebase
+> (dane w `.env.production`), a lokalnie działa na emulatorach.
 
 Osobista aplikacja PWA: budżet, nawyki, to-do, kalendarz, modlitwa, Biblia,
 osoby, sen, wdzięcznik, wspomnik (co Bóg zrobił), nastrój i auto (tankowania gazu i benzyny ze spalaniem,
@@ -53,7 +53,7 @@ serwerem.
 | `npm run build` | build produkcyjny do `dist/` |
 | `npm run check` | **lint + testy + build.** To jest bramka przed pushem |
 | `npm run preview` | podgląd zbudowanej wersji lokalnie |
-| `npm run deploy` | `check` + publikacja na GitHub Pages — **zablokowane**, dopóki Apka 2.0 nie ma własnego projektu Firebase |
+| `npm run deploy` | `check` + publikacja na GitHub Pages (odmawia, gdy brakuje danych projektu Firebase) |
 
 ## Tryb demo (losowe dane do przeklikania)
 
@@ -87,6 +87,9 @@ Po zalogowaniu tym samym kontem Google tylko czyta sny, symbole, kategorie i oso
 JSON, który wgrywa się w **Sen → ⋮ → Import snów**. Stara baza nie jest zmieniana.
 
 ## Wdrożenie
+
+Apka publikuje się sama po pushu na gałąź wpisaną w
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Ręcznie:
 
 ```bash
 git pull --rebase      # zdalne repo bywa do przodu
@@ -209,15 +212,15 @@ przyciskiem kopiowania. Na telefonie nie ma konsoli, więc to jedyna droga,
 
 ## Środowiska i sekrety
 
-Apka 2.0 **nie ma żadnego domyślnego projektu w chmurze** — celowo, żeby
-nigdy nie dotknąć bazy starej Apki (`aplikacja-0`). Logika jest
+Wersja publikowana łączy się z projektem z pliku `.env.production`. W kodzie
+**nie ma domyślnego projektu** — celowo, żeby nigdy nie dotknąć bazy starej
+Apki (`aplikacja-0`). Logika jest
 w [`src/firebase/config.js`](src/firebase/config.js):
 
 - brak zmiennych `VITE_FB_*` → **tryb lokalny** (emulatory, projekt `demo-apka2`),
 - komplet sześciu zmiennych `VITE_FB_*` → własny projekt Firebase.
 
-Gdy powstanie nowy projekt Firebase dla Apki 2.0, jego dane wpisuje się
-według wzoru z [`.env.example`](.env.example):
+Inny projekt Firebase podaje się według wzoru z [`.env.example`](.env.example):
 
 ```bash
 cp .env.example .env.production.local   # i uzupełnij sześć wartości

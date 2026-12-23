@@ -5,7 +5,8 @@ import { onSnapshot } from '../../utils/subskrypcje'
 import { db } from '../../firebase/config'
 import { format } from 'date-fns'
 import { pl } from 'date-fns/locale'
-import { fmt, parseAmount, getCurrencyCode } from '../../utils/currency'
+import { fmt, parseAmount, getCurrencyCode, convert } from '../../utils/currency'
+import { dataLokalna } from '../../utils/dataLokalna'
 import { byAccountOrder } from '../../utils/accountOrder'
 import { DEFAULT_EXPENSE_CATEGORIES } from '../../utils/categories'
 import {
@@ -16,11 +17,13 @@ import { CatIcon, IconPrayer, IconSettings, IconClose, IconCheck, IconChevronLef
 import { confirmDialog } from '../ConfirmModal'
 import { toast } from '../Toast'
 import { bladSubskrypcji } from '../../utils/polaczenie'
+import { odmiana } from '../../utils/odmiana'
 
 /* Dziesięcina — pula z zaznaczonych przychodów.
    Przychody oznaczone „do dziesięciny" zbierają się aż do oddania; po wpłacie
    dostają `titheSettledAt` i pula rusza od zera. Procent ustawia użytkownik. */
-export default function TitheView({ user, onClose }) {
+export default function TitheView({ user, onClose, privateMode }) {
+  const kwota = privateMode ? () => '••' : fmt
   const [settings, setSettings] = useState(null) // null = jeszcze nie wiadomo
   const [incomes, setIncomes]   = useState([])
   const [accounts, setAccounts] = useState([])
@@ -73,15 +76,23 @@ export default function TitheView({ user, onClose }) {
   // bez niej nie byłoby jak zaksięgować wpłaty.
   const enable = async (percent) => {
     const ref = doc(db, 'users', user.uid, 'settings', 'categories')
-    const snap = await getDoc(ref).catch(() => null)
-    const current = snap?.exists() && snap.data().expense?.length
+    // Bez pewnego odczytu nie zapisujemy: domyślna lista nadpisałaby własne
+    // kategorie, a zero — zaległość z poprzedniego rozliczenia.
+    let snap, poprzednie
+    try {
+      [snap, poprzednie] = await Promise.all([getDoc(ref), getDoc(doc(db, 'users', user.uid, 'settings', 'tithe'))])
+    } catch {
+      toast.error('Nie udało się wczytać kategorii — sprawdź połączenie i spróbuj ponownie')
+      return
+    }
+    const current = snap.exists() && snap.data().expense?.length
       ? snap.data().expense
       : DEFAULT_EXPENSE_CATEGORIES
     const withTithe = ensureTitheCategory(current)
     if (withTithe !== current) {
       await setDoc(ref, { expense: withTithe }, { merge: true }).catch(() => {})
     }
-    await saveSettings({ enabled: true, percent, carryOver: 0 })
+    await saveSettings({ enabled: true, percent, carryOver: normalizeTitheSettings(poprzednie.exists() ? poprzednie.data() : null).carryOver })
     toast.success('Dziesięcina włączona')
     setView('main')
   }
@@ -146,15 +157,15 @@ export default function TitheView({ user, onClose }) {
       <div className="tithe-content">
         <div className="tithe-hero">
           <div className="tithe-hero-label">Do oddania ({settings.percent}%)</div>
-          <div className="tithe-hero-amount">{fmt(due)}</div>
+          <div className="tithe-hero-amount">{kwota(due)}</div>
           <div className="tithe-hero-sub">
-            z {fmt(pool.base)} · {pool.count} {pool.count === 1 ? 'przychód' : 'przychodów'} w puli
+            z {kwota(pool.base)} · {pool.count} {odmiana(pool.count, 'przychód', 'przychody', 'przychodów')} w puli
           </div>
           {!!settings.carryOver && (
             <div className="tithe-carry">
               {settings.carryOver > 0
-                ? `w tym ${fmt(settings.carryOver)} zaległości z poprzedniego razu`
-                : `z uwzględnieniem nadpłaty ${fmt(-settings.carryOver)}`}
+                ? `w tym ${kwota(settings.carryOver)} zaległości z poprzedniego razu`
+                : `z uwzględnieniem nadpłaty ${kwota(-settings.carryOver)}`}
             </div>
           )}
         </div>
@@ -179,13 +190,13 @@ export default function TitheView({ user, onClose }) {
                       {t.date?.toDate ? format(t.date.toDate(), 'd MMM yyyy', { locale: pl }) : ''}
                     </div>
                   </div>
-                  <strong className="tithe-pool-amount">{fmt(t.amount)}</strong>
+                  <strong className="tithe-pool-amount">{kwota(t.amount, t.currency)}</strong>
                 </div>
               ))}
             </div>
 
             <button className="btn-save" onClick={() => setView('pay')} disabled={!(due > 0)}>
-              Oddaj {fmt(due)}
+              Oddaj {kwota(due)}
             </button>
             <p className="tithe-note">
               Po zapisaniu wpłaty te przychody znikną z puli — kolejna dziesięcina liczy się od nowa.
@@ -293,32 +304,42 @@ function TithePayment({ user, accounts, due, items, onDone }) {
   const [busy, setBusy]       = useState(false)
   const [error, setError]     = useState('')
 
-  const ordered = [...accounts].sort(byAccountOrder)
+  // Konta inwestycyjne odpadają (nie płaci się z nich), a te w walucie głównej
+  // idą pierwsze — domyślny wybór nie wymaga przeliczania.
+  const glowna = getCurrencyCode()
+  const walutaKonta = (a) => a?.currency || 'PLN'
+  const ordered = accounts.filter(a => a.type !== 'investment').sort((a, b) =>
+    (walutaKonta(b) === glowna) - (walutaKonta(a) === glowna) || byAccountOrder(a, b))
   useEffect(() => { if (!accountId && ordered[0]) setAccountId(ordered[0].id) }, [accounts]) // eslint-disable-line
 
   const value = parseAmount(amount)
+  // Z konta w innej walucie schodzi kwota przeliczona po kursie z ustawień.
+  const waluta = walutaKonta(accounts.find(a => a.id === accountId))
+  const zKonta = Math.round(convert(value, glowna, waluta) * 100) / 100
 
   const save = async () => {
     if (!(value > 0)) { setError('Podaj kwotę'); return }
     if (!accountId)   { setError('Wybierz konto'); return }
+    const dzien = dataLokalna(date)
+    if (!dzien)       { setError('Wybierz datę'); return }
     setBusy(true); setError('')
     try {
       const batch = writeBatch(db)
       const txRef = doc(collection(db, 'users', user.uid, 'transactions'))
       batch.set(txRef, {
         type: 'expense',
-        amount: value,
+        amount: zKonta,
         category: TITHE_CATEGORY.label,
         categoryId: TITHE_CATEGORY_ID,
         categoryIcon: TITHE_CATEGORY.icon,
-        currency: getCurrencyCode(),
+        currency: waluta,
         description: note.trim() || 'Dziesięcina',
-        date: Timestamp.fromDate(new Date(date)),
+        date: Timestamp.fromDate(dzien),
         accountId,
         createdAt: Timestamp.now(),
         updatedAt: Timestamp.now(),
       })
-      batch.update(doc(db, 'users', user.uid, 'accounts', accountId), { balance: increment(-value) })
+      batch.update(doc(db, 'users', user.uid, 'accounts', accountId), { balance: increment(-zKonta) })
       const settledAt = Timestamp.now()
       items.forEach(t => {
         // `tithe: false` gasi flagę, po której filtruje zapytanie o pulę —
@@ -367,12 +388,13 @@ function TithePayment({ user, accounts, due, items, onDone }) {
         <input type="text" className="form-input" placeholder="np. zbiórka niedzielna"
           value={note} onChange={e => setNote(e.target.value)} />
       </div>
+      {value > 0 && waluta !== glowna && <p className="tithe-note">Z konta zejdzie {fmt(zKonta, waluta)}.</p>}
       {error && <p className="form-error">{error}</p>}
       <button className="btn-save" onClick={save} disabled={busy}>
         {busy ? 'Zapisywanie...' : 'Zapisz wpłatę'}
       </button>
       <p className="tithe-note">
-        Rozliczy {items.length} {items.length === 1 ? 'przychód' : 'przychodów'} z puli.
+        Rozliczy {items.length} {odmiana(items.length, 'przychód', 'przychody', 'przychodów')} z puli.
         {value > 0 && value < due && ` Brakujące ${fmt(due - value)} zostanie doliczone następnym razem.`}
         {value > due && ` Nadpłata ${fmt(value - due)} pomniejszy następną dziesięcinę.`}
       </p>

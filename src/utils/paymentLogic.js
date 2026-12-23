@@ -5,6 +5,7 @@ import {
   startOfMonth, endOfMonth, addMonths, startOfISOWeek, addWeeks, addDays,
   startOfYear, endOfYear, addYears,
 } from 'date-fns'
+import { convert, getCurrencyCode } from './currency.js'
 
 // Klucz okresu rozliczeniowego zależny od częstotliwości płatności:
 //  - monthly → 'yyyy-MM'      (np. '2026-07')
@@ -23,6 +24,23 @@ export function isPaymentActive(p, today = startOfDay(new Date())) {
   if (p.dateFrom && isBefore(today, startOfDay(parseISO(p.dateFrom)))) return false
   if (p.dateTo   && isAfter(today,  startOfDay(parseISO(p.dateTo))))   return false
   return true
+}
+
+// Waluta, w której płatność zostanie zaksięgowana: taka jak konta, a bez
+// konta — złotówki (tak samo jak w addTransactionForPayment).
+export const walutaPlatnosci = (p, accounts = []) =>
+  accounts.find(a => a.id === p?.accountId)?.currency || 'PLN'
+
+// Ile razy w miesiącu wypada płatność (średnio).
+const NA_MIESIAC = { monthly: 1, weekly: 52 / 12, yearly: 1 / 12 }
+
+// Stałe wydatki w przeliczeniu na miesiąc, w walucie głównej: tygodniowe
+// i roczne też się liczą (rozłożone), a zakończone i jeszcze nierozpoczęte — nie.
+export function stalyWydatekMiesieczny(payments, accounts = [], today = startOfDay(new Date())) {
+  const suma = payments
+    .filter(p => p.type === 'expense' && isPaymentActive(p, today))
+    .reduce((s, p) => s + convert(p.amount, walutaPlatnosci(p, accounts), getCurrencyCode()) * (NA_MIESIAC[p.frequency] || 1), 0)
+  return Math.round(suma * 100) / 100
 }
 
 // Dzień, w którym płatność miesięczna REALNIE wypada w miesiącu daty `date`.

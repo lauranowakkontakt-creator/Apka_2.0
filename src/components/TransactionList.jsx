@@ -4,6 +4,7 @@ import { db } from '../firebase/config'
 import { format } from 'date-fns'
 import { pl } from 'date-fns/locale'
 import { fmt } from '../utils/currency'
+import { inPLN } from '../utils/moneyFlow'
 import { CatIcon, IconEdit, IconTrash, IconBank } from './Icons'
 import { pokazCofnij } from '../utils/usunZCofnieciem'
 import { toast } from './Toast'
@@ -74,7 +75,7 @@ export default function TransactionList({
       groups.push(seen[key])
     }
     seen[key].items.push(t)
-    if (!isTransfer(t)) seen[key].sum += t.type === 'income' ? t.amount : -t.amount
+    if (!isTransfer(t)) seen[key].sum += t.type === 'income' ? inPLN(t) : -inPLN(t)
   }
 
   const fmtSum = (s) => {

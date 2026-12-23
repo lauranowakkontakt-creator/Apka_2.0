@@ -88,7 +88,7 @@ export default function SettingsDrawer({ open, onClose, activeModule, modules, o
         {/* Footer */}
         <div className="drawer-footer">
           <button className="drawer-logout" onClick={handleLogout}>Wyloguj się</button>
-          <p className="drawer-version">Apka · v1.0</p>
+          <p className="drawer-version">Apka 2.0</p>
         </div>
       </aside>
     </>
@@ -210,7 +210,6 @@ function BudgetSettings({ onCurrencyChange }) {
 function HabitsSettings() {
   return (
     <>
-      <DrawerItem label="Przypomnienia" value="wyłączone" />
       <DrawerItem label="Tydzień zaczyna się" value="w poniedziałek" />
     </>
   )

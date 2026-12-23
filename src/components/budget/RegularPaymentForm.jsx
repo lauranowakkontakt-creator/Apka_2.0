@@ -5,8 +5,9 @@ import { onSnapshot } from '../../utils/subskrypcje'
 import { db } from '../../firebase/config'
 import { format } from 'date-fns'
 import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES, kolorPodkategorii } from '../../utils/categories'
-import { getCurrencyCode, parseAmount } from '../../utils/currency'
+import { parseAmount } from '../../utils/currency'
 import { CatIcon, IconClose } from '../Icons'
+import { walutaPlatnosci } from '../../utils/paymentLogic'
 import { bladSubskrypcji } from '../../utils/polaczenie'
 
 const FREQUENCIES = [
@@ -106,7 +107,7 @@ export default function RegularPaymentForm({ user, onClose, editData }) {
           </div>
 
           <div className="form-group">
-            <label>Kwota ({getCurrencyCode()})</label>
+            <label>Kwota ({walutaPlatnosci({ accountId }, accounts)})</label>
             <input type="number" inputMode="decimal" step="0.01" min="0" className="form-input" value={amount} onChange={e => setAmount(e.target.value)} />
           </div>
 

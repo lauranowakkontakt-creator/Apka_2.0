@@ -22,6 +22,17 @@ export function inPLN(t) {
   return convert(t?.amount, cur, base)
 }
 
+// Co zrobić z `amountPLN` po edycji transakcji: undefined = nie ruszać,
+// null = skasować (inna waluta — dawny kurs nic już nie znaczy),
+// liczba = nowa kwota w zł po tym samym kursie, co przedtem.
+export function amountPLNPoEdycji(stara, nowa) {
+  if (!Number.isFinite(stara?.amountPLN)) return undefined
+  if ((stara.currency || 'PLN') !== (nowa.currency || 'PLN')) return null
+  if (stara.amount === nowa.amount) return undefined
+  if (!(stara.amount > 0)) return null
+  return Math.round(stara.amountPLN * (nowa.amount / stara.amount) * 100) / 100
+}
+
 // Noga przelewu związana z inwestycjami: oznaczona przy imporcie albo
 // prowadząca do/z konta typu „Inwestycje".
 export function isInvestmentFlow(t, accById = {}) {

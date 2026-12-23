@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { doc } from 'firebase/firestore'
+import { doc, getDoc } from 'firebase/firestore'
 import { setDoc } from '../../utils/zapis'
 import { onSnapshot } from '../../utils/subskrypcje'
 import { db } from '../../firebase/config'
@@ -20,6 +20,9 @@ export default function CategoriesView({ user, onClose }) {
   const [showAdd, setShowAdd]       = useState(false)
   const [editCat, setEditCat]       = useState(null)
   const [loading, setLoading]       = useState(true)
+  // Czy to na pewno kategorie z bazy. Bez tego (brak sieci, wolny start) na
+  // ekranie byłyby domyślne i pierwsza zmiana nadpisałaby nimi własne.
+  const [wczytane, setWczytane]     = useState(false)
   useFallbackTimeout(() => setLoading(false))
   const [expanded, setExpanded]     = useState(new Set())
   const [editSubcat, setEditSubcat] = useState(null) // { catId, subcat }
@@ -30,7 +33,11 @@ export default function CategoriesView({ user, onClose }) {
   const [addingSS, setAddingSS] = useState(null)  // { catId, subId }
 
   useEffect(() => {
-    return onSnapshot(doc(db, 'users', user.uid, 'settings', 'categories'), d => {
+    const ref = doc(db, 'users', user.uid, 'settings', 'categories')
+    return onSnapshot(ref, d => {
+      // „Nie ma dokumentu" z samej pamięci urządzenia niczego nie dowodzi — pytamy serwer
+      if (d.exists() || !d.metadata?.fromCache) setWczytane(true)
+      else getDoc(ref).then(x => { if (!x.metadata?.fromCache) setWczytane(true) }).catch(() => {})
       if (d.exists()) {
         if (d.data().expense?.length) setExpCats(d.data().expense)
         if (d.data().income?.length)  setIncCats(d.data().income)
@@ -141,7 +148,12 @@ export default function CategoriesView({ user, onClose }) {
           <button className={`habit-view-tab ${tab === 'income'  ? 'active' : ''}`} onClick={() => switchTab('income')}>Dochody</button>
         </div>
 
-        {loading ? <div className="list-loading">Ładowanie...</div> : (
+        {loading ? <div className="list-loading">Ładowanie...</div> : !wczytane ? (
+          <div className="list-empty">
+            <p>Nie udało się wczytać kategorii</p>
+            <p className="list-empty-hint">Sprawdź połączenie z internetem — lista pokaże się sama.</p>
+          </div>
+        ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {cats.map((cat, i) => {
               const isExpanded = expanded.has(cat.id)
