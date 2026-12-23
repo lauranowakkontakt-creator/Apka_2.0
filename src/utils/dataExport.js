@@ -1,6 +1,8 @@
 import { collection, getDocs, getDoc, doc } from 'firebase/firestore'
 import { db } from '../firebase/config'
 import { format } from 'date-fns'
+import { setDoc } from './zapis'
+import { zbudujIcs } from './ics'
 
 // Wszystkie podkolekcje użytkownika
 const COLLECTIONS = [
@@ -21,6 +23,8 @@ const SINGLE_DOCS = [
   ['settings', 'shopCategories'],
   ['settings', 'tithe'],
   ['settings', 'currency'],
+  ['settings', 'budgetLimits'],
+  ['settings', 'backup'],
   ['settings', 'moduleLayout'],
   ['settings', 'calendar'],
   ['settings', 'habitPauses'],
@@ -91,7 +95,23 @@ export async function exportAllJSON(uid) {
     const d = await getDoc(doc(db, 'users', uid, col, id))
     if (d.exists()) data.singles[`${col}/${id}`] = serialize(d.data())
   }
-  return download(`moj-swiat-kopia-${stamp()}.json`, JSON.stringify(data, null, 2), 'application/json')
+  const zapisana = await download(`moj-swiat-kopia-${stamp()}.json`, JSON.stringify(data, null, 2), 'application/json')
+  // Od tej daty Pulpit liczy, kiedy przypomnieć o następnej kopii.
+  if (zapisana) await setDoc(doc(db, 'users', uid, 'settings', 'backup'), { ostatnia: stamp() })
+  return zapisana
+}
+
+// Terminy z alarmami do kalendarza telefonu. Zwraca liczbę wpisów, 0 = nie ma
+// czego eksportować, false = anulowano.
+export async function eksportujTerminyIcs(uid) {
+  const lista = async (nazwa) => (await getDocs(collection(db, 'users', uid, nazwa))).docs.map(d => ({ id: d.id, ...d.data() }))
+  const [events, todos, payments, auto] = await Promise.all([
+    lista('calendarEvents'), lista('todos'), lista('regularPayments'),
+    getDoc(doc(db, 'users', uid, 'settings', 'car')).then(d => d.data() || {}),
+  ])
+  const { tresc, ile } = zbudujIcs({ events, todos, payments, auto })
+  if (!ile) return 0
+  return (await download(`apka-terminy-${stamp()}.ics`, tresc, 'text/calendar')) && ile
 }
 
 const csvCell = (v) => {

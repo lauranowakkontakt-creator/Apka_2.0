@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { IconSearch, IconTransfer, IconPrayer, IconBell, IconTag, IconUsers, IconRepeat } from '../Icons'
+import { IconSearch, IconTransfer, IconPrayer, IconBell, IconTag, IconUsers, IconRepeat, IconSavings, IcTarget } from '../Icons'
 
 const IconUpload = (p) => (
   <svg width={p.size || 18} height={p.size || 18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -25,6 +25,8 @@ export default function BudgetMenu({ onAction, privateMode }) {
     { id: 'regular',    Icon: IconRepeat,   label: 'Regularne płatności' },
     { id: 'tithe',      Icon: IconPrayer,   label: 'Dziesięcina' },
     { id: 'reminders',  Icon: IconBell,     label: 'Przypomnienia' },
+    { id: 'goals',      Icon: IconSavings,  label: 'Cele oszczędnościowe' },
+    { id: 'limits',     Icon: IcTarget,     label: 'Limity wydatków' },
     { id: 'debtors',    Icon: IconUsers,    label: 'Dłużnicy' },
     { id: 'categories', Icon: IconTag,      label: 'Zarządzaj kategoriami' },
     { id: 'import',     Icon: IconUpload,   label: 'Import danych' },

@@ -1760,8 +1760,9 @@ body { overscroll-behavior-y: none; }
 .pulpit-hero { padding: 4px 2px 0; }
 .pulpit-hero-kicker {
   font-size: 11px; font-weight: 700; color: var(--text-muted);
-  letter-spacing: .14em; text-transform: uppercase;
+  letter-spacing: .06em;
 }
+.pulpit-hero-kicker::first-letter { text-transform: uppercase; }
 .pulpit-hero-title {
   font-size: clamp(24px, 5vw, 34px); font-weight: 700;
   letter-spacing: -0.03em; margin: 4px 0 0; line-height: 1.1;
@@ -1796,7 +1797,7 @@ body { overscroll-behavior-y: none; }
 
 /* Pulpit — agenda „Dziś" */
 .pulpit-today {
-  margin: 16px 0 4px; padding: 14px 16px; border-radius: var(--r-lg);
+  margin: 0; padding: 14px 16px; border-radius: var(--r-lg);
   background: linear-gradient(150deg, var(--surface) 55%, color-mix(in oklab, var(--info) 8%, var(--surface)));
   border: 1px solid var(--border);
 }
@@ -1881,7 +1882,9 @@ body { overscroll-behavior-y: none; }
   font-size: 22px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.pulpit-value-dim { color: var(--text-muted); font-weight: 400; }
+/* Jednostka mniejsza od liczby: na telefonie „7 wspomnień” i „19 / 34 stref”
+   muszą się zmieścić w połowie ekranu bez ucinania. */
+.pulpit-value-dim { color: var(--text-muted); font-weight: 400; font-size: .62em; letter-spacing: 0; }
 .pulpit-sub { font-size: 11px; color: var(--text-muted); min-width: 0; overflow-wrap: anywhere; }
 .pulpit-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .pulpit-row > * { min-width: 0; }
@@ -4121,3 +4124,88 @@ textarea:focus-visible, a:focus-visible, summary:focus-visible,
 .closed-month-track { display: flex; align-items: flex-end; width: 100%; max-width: 34px; height: 72px; border-radius: 6px; background: var(--surface2); overflow: hidden; }
 .closed-month-track div { width: 100%; min-height: 2px; border-radius: 6px 6px 0 0; background: var(--kolor); }
 .closed-month-lbl { font-size: 9px; color: var(--text-muted); white-space: nowrap; }
+
+/* ===== PULPIT — szukanie i „Do ogarnięcia” ===== */
+.pulpit-szukaj {
+  display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 14px; padding: 12px 16px;
+  border: 1px solid var(--border); border-radius: 99px; background: var(--surface);
+  color: var(--text-muted); font: inherit; font-size: 14px; cursor: pointer; transition: border-color .18s, color .18s;
+}
+.pulpit-szukaj:hover { border-color: var(--border-strong); color: var(--text); }
+.ogarnij { padding: 14px 16px 8px; border: 1px solid color-mix(in oklab, var(--warn) 30%, var(--border)); border-radius: var(--r-lg); background: linear-gradient(150deg, var(--surface) 55%, color-mix(in oklab, var(--warn) 7%, var(--surface))); }
+.ogarnij-head { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; font-size: 13px; font-weight: 700; }
+.ogarnij-head svg { color: var(--warn); }
+.ogarnij-head span { margin-left: auto; color: var(--text-muted); font-size: 12px; }
+.ogarnij-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 0;
+  border: none; border-top: 1px solid var(--border); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.ogarnij-head + .ogarnij-row { border-top: none; }
+.ogarnij-row i { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.ogarnij-row svg { flex-shrink: 0; color: var(--text-muted); }
+.ogarnij-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ogarnij-main b { font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
+.ogarnij-main small { font-size: 11.5px; color: var(--text-muted); }
+.ogarnij-row.pilne small { color: var(--expense); }
+
+/* ===== FINANSE — limity kategorii ===== */
+.limity { display: flex; flex-direction: column; gap: 16px; padding: 16px; }
+.limit { display: flex; flex-direction: column; gap: 7px; }
+.limit-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13.5px; font-weight: 600; }
+.limit-nazwa { min-width: 0; overflow-wrap: anywhere; }
+.limit-kwoty { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.limit-kwoty small { font-size: 11px; font-weight: 500; color: var(--text-muted); }
+.limit-tor { height: 8px; border-radius: 99px; background: var(--surface3); overflow: hidden; }
+.limit-tor div { height: 100%; border-radius: 99px; background: var(--kolor); transition: width .4s; }
+.limit-opis { font-size: 11.5px; color: var(--text-muted); }
+.limit.blisko .limit-tor div { background: var(--warn); }
+.limit.blisko .limit-opis { color: var(--warn); }
+.limit.ponad .limit-tor div { background: var(--expense); }
+.limit.ponad .limit-opis { color: var(--expense); }
+.limity-pola { display: flex; flex-direction: column; gap: 8px; }
+.form-group .limit-pole, .limit-pole { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.limit-pole svg { flex-shrink: 0; color: var(--text-muted); }
+.limit-pole span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.limit-pole .form-input { width: 110px; flex-shrink: 0; padding: 9px 12px; text-align: right; }
+.form-input[aria-invalid="true"] { border-color: var(--expense); }
+
+/* ===== USTAWIENIA — bloki z opisem ===== */
+.ust-blok { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.ust-btn {
+  width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface2); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.ust-btn:hover:not(:disabled) { border-color: var(--border-strong); }
+.ust-btn:disabled { opacity: .55; }
+.ust-opis { margin: 0; font-size: 11.5px; line-height: 1.5; color: var(--text-muted); }
+.ust-przelacznik { display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: 13px; cursor: pointer; }
+.ust-przelacznik input { width: 18px; height: 18px; accent-color: var(--accent); }
+.ust-pola { display: flex; gap: 8px; }
+.pole-pin { min-width: 0; text-align: center; letter-spacing: .3em; }
+.pole-pin::placeholder { letter-spacing: normal; }
+
+/* ===== BLOKADA PIN ===== */
+.blokada {
+  position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  padding: 24px; background: var(--bg); color: var(--text); text-align: center;
+}
+.blokada > svg { color: var(--primary); }
+.blokada h1 { margin: 0; font-size: 22px; font-weight: 600; }
+.blokada .pole-pin { width: 180px; font-size: 26px; }
+.blokada .form-error { min-height: 20px; margin: 0; }
+.blokada-wyloguj { padding: 12px; border: none; background: none; color: var(--text-muted); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+
+/* ===== SZUKANIE W CAŁEJ APCE ===== */
+.szukaj { display: flex; flex-direction: column; gap: 12px; min-height: min(70dvh, 560px); }
+.szukaj .modal-header { margin-bottom: 0; }
+.szukaj-pole { position: relative; }
+.szukaj-pole svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+.szukaj-pole .form-input { padding-left: 40px; }
+.szukaj-wyniki { flex: 1; display: flex; flex-direction: column; }
+.szukaj-wynik {
+  display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 12px; align-items: center; width: 100%; padding: 10px 0;
+  border: none; border-bottom: 1px solid var(--border); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.szukaj-ikona { grid-row: span 2; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: color-mix(in oklab, var(--kolor) 15%, transparent); color: var(--kolor); }
+.szukaj-tytul { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.szukaj-meta { font-size: 11.5px; color: var(--text-muted); }

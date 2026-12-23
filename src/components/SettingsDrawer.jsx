@@ -11,6 +11,10 @@ import { exportAllJSON, exportTransactionsCSV } from '../utils/dataExport'
 import { toast } from './Toast'
 import Diagnostyka from './Diagnostyka'
 import ClearModuleData from './ClearModuleData'
+import KursyNBP from './ustawienia/KursyNBP'
+import TerminyWTelefonie from './ustawienia/TerminyWTelefonie'
+import UstawieniaBlokady from './ustawienia/UstawieniaBlokady'
+import { ustawKursyAuto } from '../utils/kursyNBP'
 
 export default function SettingsDrawer({ open, onClose, activeModule, modules, onModuleChange, onIconChange, onCurrencyChange, user, layout, onLayoutChange }) {
   const handleLogout = () => { signOut(auth); onClose() }
@@ -73,6 +77,14 @@ export default function SettingsDrawer({ open, onClose, activeModule, modules, o
         {/* Kopia danych */}
         <Zwijana title="Kopia danych">
           <DataBackup uid={user.uid} />
+        </Zwijana>
+
+        <Zwijana title="Przypomnienia w telefonie">
+          <TerminyWTelefonie uid={user.uid} />
+        </Zwijana>
+
+        <Zwijana title="Blokada PIN">
+          <UstawieniaBlokady />
         </Zwijana>
 
         {/* Czyszczenie danych modułu — schowane, żeby nie kusiło */}
@@ -164,7 +176,8 @@ function BudgetSettings({ onCurrencyChange }) {
   }
   const handleRate = (code, value) => {
     const v = parseAmount(value)
-    if (!(v > 0)) return
+    if (!(v > 0) || v === rates[code]) return
+    ustawKursyAuto(false) // własny kurs ma zostać, a nie zniknąć jutro pod kursem NBP
     setRate(code, v)
     setRates(getRates())
     onCurrencyChange?.(current)
@@ -201,6 +214,7 @@ function BudgetSettings({ onCurrencyChange }) {
               onBlur={e => handleRate(c.code, e.target.value)} />
           </label>
         ))}
+        <KursyNBP key={JSON.stringify(rates)} onZmiana={(code) => { setRates(getRates()); onCurrencyChange?.(code) }} />
       </div>
       <DrawerItem label="Początek miesiąca" value="1. dzień" />
     </>

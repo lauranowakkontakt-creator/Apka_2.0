@@ -2,7 +2,7 @@ import { useState, useMemo, useRef } from 'react'
 import { IconChevronLeft, IconChevronRight } from './Icons'
 import { useMounted } from './ChartPrimitives'
 import { MIESIACE_KROTKO, MIESIACE_PELNE, DNI_TYG_KROTKO, dniMiesiaca, zmiana, kluczDnia, lataZDanych, miesiaceRoku,
-  podsumujMiesiace, miesiaceMinione, dniMinione, mapaDni, wgDniaTygodnia, najdluzszaSeria, doTegoDnia } from '../utils/analityka'
+  podsumujMiesiace, miesiaceMinione, dniMinione, mapaDni, wgDniaTygodnia, najdluzszaSeria, doTegoDnia, rozroznijKolory } from '../utils/analityka'
 
 // Wspólne klocki analiz „miesiąc / rok" — jeden wygląd statystyk we wszystkich
 // modułach. Liczenie siedzi w utils/analityka.js.
@@ -343,11 +343,11 @@ export function DonutSzczegoly({ pozycje, fmt = (v) => String(Math.round(v)), sz
   const [sel, setSel] = useState(null)
   const [hover, setHover] = useState(null)
   const dane = useMemo(() => {
-    if (pozycje.length <= limit + 1) return pozycje
+    if (pozycje.length <= limit + 1) return rozroznijKolory(pozycje)
     const reszta = pozycje.slice(limit)
-    return [...pozycje.slice(0, limit), {
+    return rozroznijKolory([...pozycje.slice(0, limit), {
       nazwa: 'Pozostałe', wartosc: reszta.reduce((s, p) => s + p.wartosc, 0), kolor: '#6B7088', grupa: reszta,
-    }]
+    }])
   }, [pozycje, limit])
   if (!dane.length) return <div className="an-pusty">{pusty}</div>
   const suma = dane.reduce((s, p) => s + p.wartosc, 0) || 1

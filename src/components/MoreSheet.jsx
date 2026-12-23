@@ -1,9 +1,9 @@
-import { IconSettings } from './Icons'
+import { IconSearch, IconSettings } from './Icons'
 
 /* Bottom-sheet launcher — wszystkie moduły + ustawienia.
    modules: pełna lista { id, label, Icon } z App.
    activeModule: id aktywnego modułu (do podświetlenia). */
-export default function MoreSheet({ open, onClose, modules, activeModule, accents, onSelect, onSettings }) {
+export default function MoreSheet({ open, onClose, modules, activeModule, accents, onSelect, onSearch, onSettings }) {
   return (
     <>
       <div className={`more-overlay${open ? ' open' : ''}`} onClick={onClose} />
@@ -26,6 +26,10 @@ export default function MoreSheet({ open, onClose, modules, activeModule, accent
               </button>
             )
           })}
+          <button className="more-item" onClick={onSearch}>
+            <span className="more-item-icon" style={{ color: 'var(--text-sub)' }}><IconSearch size={22} /></span>
+            <span className="more-item-label">Szukaj</span>
+          </button>
           <button className="more-item" onClick={onSettings}>
             <span className="more-item-icon" style={{ color: 'var(--text-sub)' }}><IconSettings size={22} /></span>
             <span className="more-item-label">Ustawienia</span>

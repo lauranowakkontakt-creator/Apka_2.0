@@ -1,7 +1,7 @@
 // BOT TESTUJĄCY — chodzi po aplikacji w trybie demo (losowe dane, bez Firebase)
 // i szuka błędów: wyjątków w konsoli, ekranu awarii (ErrorBoundary), poziomego
 // przewijania strony, zapętlonych spinnerów oraz kilku znanych scenariuszy
-// (np. pisanie po wstawieniu #symbolu w opisie snu).
+// (sen z symbolami, szukanie, statystyki, limity wydatków).
 //
 //   npm run bot                       # demo uruchamia się samo
 //   npm run bot -- --kroki 150        # więcej losowych kliknięć na moduł
@@ -124,6 +124,61 @@ async function scenariuszSymbol(page, widok) {
   await page.keyboard.press('Escape').catch(() => {})
 }
 
+// Sen z osobą, symbolem z krzyżykiem i symbolem z kilku słów, zapisany i otwarty
+// po odświeżeniu: nic nie może zginąć.
+async function scenariuszSen(page, widok, url) {
+  const tytul = `Sen bota ${startSeed} ${widok}`
+  await page.locator('button[title="Zapisz sen"]:visible').first().click()
+  await page.locator('.modal input[type=text], .modal input:not([type])').first().fill(tytul)
+  await page.locator('.modal textarea').first().pressSequentially('Kasia stała przy #wieża, padał "deszcz" & <śnieg> 100% ', { delay: 5 })
+  await page.locator('#dream-symbol').fill('stary dom z ogrodem')
+  await page.getByRole('button', { name: /Dodaj „stary dom z ogrodem”/ }).click()
+  await page.locator('.modal .btn-save, .modal button[type=submit]').last().click()
+  await page.locator('.modal').waitFor({ state: 'detached', timeout: 5000 })
+  await page.waitForTimeout(800)
+  await page.goto(url); await page.waitForTimeout(1200)
+  await page.getByText(tytul).first().click()
+  await page.waitForTimeout(500)
+  const tekst = await page.evaluate(() => document.body.innerText)
+  for (const fragment of ['wieża', '"deszcz" & <śnieg> 100%', 'stary dom z ogrodem']) {
+    if (!tekst.includes(fragment)) zglos(widok, 'Sen', 'BŁĄD', `po zapisaniu snu zginęło: ${fragment}`)
+  }
+}
+
+async function scenariuszSzukanie(page) {
+  await page.getByRole('button', { name: 'Szukaj w całej apce' }).click()
+  await page.getByLabel('Szukana fraza').fill(`sen bota ${startSeed}`)
+  await page.locator('.szukaj-wynik').first().click({ timeout: 5000 })
+  await page.locator('.app--dream').waitFor({ timeout: 5000 })
+}
+
+async function scenariuszStatystyki(page) {
+  await page.locator('[title="Więcej"]:visible').first().click()
+  await page.getByText('Analiza i statystyki').click()
+  for (const zakladka of ['Rok', 'Zakończone', 'Miesiąc']) {
+    await page.getByRole('tab', { name: zakladka }).click()
+    await page.waitForTimeout(300)
+  }
+  await page.getByRole('tab', { name: 'Zakończone' }).click()
+  await page.locator('.closed-habit-head').first().click()
+  await page.locator('.closed-month').first().waitFor({ timeout: 3000 })
+}
+
+async function scenariuszLimity(page, widok) {
+  await page.locator('.budget-menu-btn:visible').click()
+  await page.getByText('Limity wydatków').click()
+  await page.locator('.limit-pole', { hasText: 'Jedzenie' }).locator('input').fill('1')
+  await page.getByRole('button', { name: 'Zapisz limity' }).click()
+  await page.locator('.modal').waitFor({ state: 'detached', timeout: 5000 })
+  await page.waitForTimeout(300)
+  if (!(await page.locator('.limit', { hasText: 'Jedzenie' }).innerText()).includes('z 1,00')) zglos(widok, 'Finanse', 'BŁĄD', 'limit nie zmienił się po zapisie')
+}
+
+const SCENARIUSZE = [
+  ['Sen', scenariuszSymbol], ['Sen', scenariuszSen], ['Pulpit', scenariuszSzukanie],
+  ['Nawyki', scenariuszStatystyki], ['Finanse', scenariuszLimity],
+]
+
 async function main() {
   let demo = null, url = arg('url', null)
   if (!url) { demo = await uruchomDemo(); url = demo.url }
@@ -173,9 +228,18 @@ async function main() {
         }
         console.log('ok')
       }
-      modul = 'Sen'
-      await page.goto(url); await page.waitForTimeout(1500)
-      if (await wejdz('Sen')) { await page.waitForTimeout(500); await scenariuszSymbol(page, w.nazwa) }
+      for (const [m, scenariusz] of SCENARIUSZE) {
+        modul = m
+        await page.evaluate(() => sessionStorage.clear()).catch(() => {})
+        await page.goto(url); await page.waitForTimeout(1200)
+        if (!(await wejdz(m))) { zglos(w.nazwa, m, 'NAWIGACJA', 'nie da się wejść do modułu'); continue }
+        await page.waitForTimeout(600)
+        try {
+          await scenariusz(page, w.nazwa, url)
+          await sprawdzStan(page, w.nazwa, m)
+          console.log(`✓ ${scenariusz.name}`)
+        } catch (e) { zglos(w.nazwa, m, 'SCENARIUSZ', `${scenariusz.name}: ${e.message.split('\n').slice(0, 3).join(' ')}`) }
+      }
       await ctx.close()
     }
   } finally {

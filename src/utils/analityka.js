@@ -153,3 +153,24 @@ export function rozbijWgLat(zdarzenia) {
   }
   return { lata: [...lata].sort((a, b) => a - b), wiersze: [...m.values()].sort((a, b) => b.suma - a.suma) }
 }
+
+const KOLORY_ZASTEPCZE = ['#7C8AF0', '#5FBF98', '#E0B15A', '#5BB6D9', '#C47BD9', '#E07A9B', '#8FB34F', '#E0673E', '#4FA3A5', '#9B7CF0']
+
+/**
+ * Dwie pozycje tego samego koloru są na wykresie nie do odróżnienia (domyślne
+ * kategorie dzielą kilka barw). Pierwsza zachowuje swój kolor, kolejna dostaje
+ * wolny z palety.
+ */
+export function rozroznijKolory(pozycje) {
+  const norm = (k) => String(k || '').toLowerCase()
+  const swoje = new Set(pozycje.map(p => norm(p.kolor)))
+  const uzyte = new Set()
+  return pozycje.map(p => {
+    let kolor = p.kolor
+    if (!kolor || uzyte.has(norm(kolor))) {
+      kolor = KOLORY_ZASTEPCZE.find(k => !uzyte.has(norm(k)) && !swoje.has(norm(k))) || kolor
+    }
+    uzyte.add(norm(kolor))
+    return kolor === p.kolor ? p : { ...p, kolor }
+  })
+}

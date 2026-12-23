@@ -31,7 +31,7 @@ export default function HabitClosedStats({ habits, pauses }) {
 
   return (
     <>
-      <Kafle min={130} items={[
+      <Kafle min={155} items={[
         { label: 'Zakończonych', value: razem.ile, sub: odmiana(razem.ile, 'nawyk', 'nawyki', 'nawyków') },
         { label: 'Odhaczeń łącznie', value: razem.zrobione.toLocaleString('pl-PL') },
         razem.skutecznosc != null && { label: 'Średnia skuteczność', value: `${razem.skutecznosc}%`, color: 'var(--accent)' },

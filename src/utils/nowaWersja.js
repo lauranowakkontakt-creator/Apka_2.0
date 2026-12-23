@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { toast } from '../components/Toast'
+import { moznaPrzeladowac } from './zmianaDnia'
 
 // Przejście na nową wersję apki po publikacji.
 //
@@ -9,13 +10,6 @@ import { toast } from '../components/Toast'
 
 const SWIEZY_START_MS = 10_000
 const CO_ILE_SPRAWDZAC_MS = 30 * 60_000
-const POLA_TEKSTOWE = 'textarea, input:not([type]), input[type="text"], input[type="search"], input[type="number"]'
-
-/** Czy przeładowanie niczego nie przerwie: żadnego okna ani wpisanego tekstu. */
-export function moznaPrzeladowac(dokument) {
-  if (dokument.querySelector('.modal-overlay, .drawer.open')) return false
-  return ![...dokument.querySelectorAll(POLA_TEKSTOWE)].some(p => p.value)
-}
 
 export function useNowaWersja() {
   useEffect(() => {

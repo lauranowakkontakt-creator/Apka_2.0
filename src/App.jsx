@@ -33,6 +33,8 @@ const WspomnikDashboard = lazy(KOD_MODULOW.wspomnik)
 const MoodDashboard = lazy(KOD_MODULOW.mood)
 const AutoDashboard = lazy(KOD_MODULOW.auto)
 const IplDashboard = lazy(KOD_MODULOW.ipl)
+const SzukajWszedzie = lazy(() => import('./components/SzukajWszedzie'))
+import Blokada from './components/Blokada'
 import SettingsDrawer from './components/SettingsDrawer'
 import MoreSheet from './components/MoreSheet'
 import ErrorBoundary from './components/ErrorBoundary'
@@ -45,7 +47,9 @@ import { useSynchronizujIkonyKategorii } from './utils/useSynchronizujIkony'
 import { useRegularPaymentsProcessor } from './utils/regularPayments'
 import { daneOsoby, odczytajOsobe, taSamaOsoba, zapamietajOsobe } from './utils/pamiecSesji'
 import { useNowaWersja } from './utils/nowaWersja'
+import { useBlokada } from './utils/useBlokada'
 import { useDzien } from './utils/useDzien'
+import { useKursyNBP } from './utils/useKursyNBP'
 import { useModalA11y } from './utils/useModalA11y'
 import { usePolaDaty } from './utils/usePolaDaty'
 import { MODULE_ACCENTS } from './utils/moduleColors'
@@ -116,6 +120,8 @@ export default function App() {
   useEffect(() => { KOD_MODULOW[activeModule]?.().catch(() => {}) }, [activeModule])
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
+  const [szukajOpen, setSzukajOpen] = useState(false)
+  const [zablokowana, odblokuj] = useBlokada(!!user)
   // Akcje modułu wstrzykiwane do górnej belki („Apka") — jeden pasek zamiast dwóch
   const [headerExtras, setHeaderExtras] = useState(null)
   // Przy WYJŚCIU z modułu czyścimy akcje w cleanupie. Efekty potomków (Dashboard
@@ -209,7 +215,8 @@ export default function App() {
     zapiszWaluteWBazie(user?.uid)
   }, [odswiezWalute, user?.uid])
   // Zmiana z innego urządzenia: tylko odśwież (bez odsyłania z powrotem).
-  useSynchronizujWalute(user?.uid, odswiezWalute)
+  const walutaZBazy = useSynchronizujWalute(user?.uid, odswiezWalute)
+  useKursyNBP(walutaZBazy ? user?.uid : null, dzien, handleCurrencyChange)
 
   useEffect(() => {
     const timeout = setTimeout(() => setLoading(false), 8000)
@@ -254,6 +261,12 @@ export default function App() {
     '--accent-soft': `color-mix(in oklab, ${accent} 15%, transparent)`,
   }
 
+  const otworzSzukanie = () => { setMoreOpen(false); setSzukajOpen(true) }
+  const otworzWynik = ({ modul, kolekcja, id }) => {
+    setSzukajOpen(false)
+    if (kolekcja === 'dreams') openDream(id)
+    else goTo(modul)
+  }
   const goTo = (id) => { setActiveModule(id); setMoreOpen(false); setDrawerOpen(false) }
 
   // Dolny pasek: pierwsze widoczne moduły z układu użytkownika + „Więcej"
@@ -363,7 +376,7 @@ export default function App() {
             <PasekPolaczenia />
             <ErrorBoundary moduleId={activeModule}>
             <Suspense fallback={<div className="loading-screen" style={{ minHeight: '40vh' }}><div className="spinner" /></div>}>
-            {activeModule === 'home'     && <Pulpit key={`${currencyCode}-${currencyRev}`} user={user} onNavigate={goTo} visibleIds={shown.map(m => m.id)} />}
+            {activeModule === 'home'     && <Pulpit key={`${currencyCode}-${currencyRev}`} user={user} onNavigate={goTo} visibleIds={shown.map(m => m.id)} onSearch={otworzSzukanie} onSettings={() => setDrawerOpen(true)} />}
             {activeModule === 'budget'   && <Dashboard key={`${currencyCode}-${currencyRev}`} user={user} setHeaderExtras={setHeaderExtras} />}
             {activeModule === 'habits'   && <HabitsDashboard user={user} setHeaderExtras={setHeaderExtras} />}
             {activeModule === 'todo'     && <TodoDashboard user={user} setHeaderExtras={setHeaderExtras} />}
@@ -420,6 +433,7 @@ export default function App() {
         activeModule={activeModule}
         accents={MODULE_ACCENTS}
         onSelect={goTo}
+        onSearch={otworzSzukanie}
         onSettings={() => { setMoreOpen(false); setDrawerOpen(true) }}
       />
 
@@ -436,6 +450,13 @@ export default function App() {
         layout={layout}
         onLayoutChange={handleLayoutChange}
       />
+
+      {szukajOpen && (
+        <Suspense fallback={null}>
+          <SzukajWszedzie uid={user.uid} modules={modules} onOtworz={otworzWynik} onClose={() => setSzukajOpen(false)} />
+        </Suspense>
+      )}
+      {zablokowana && <Blokada onOdblokuj={odblokuj} />}
     </div>
   )
 }

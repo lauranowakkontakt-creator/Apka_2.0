@@ -695,7 +695,7 @@ export default function HabitsDashboard({ user, setHeaderExtras }) {
 
         const tile = (value, label, color, sub) => (
           <div className="tile-accent" style={{ '--tile-color': color || 'var(--accent)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px' }}>
-            <div className="serif" style={{ fontSize: 24, lineHeight: 1, color: color || 'var(--text)' }}>{value}</div>
+            <div className="serif" style={{ fontSize: String(value).length > 4 ? 18 : 24, lineHeight: '24px', whiteSpace: 'nowrap', color: color || 'var(--text)' }}>{value}</div>
             <div style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 5, textTransform: 'uppercase', letterSpacing: '.04em' }}>{label}</div>
             {sub && <div className="mono" style={{ fontSize: 9.5, color: 'var(--text-muted)', marginTop: 2 }}>{sub}</div>}
           </div>

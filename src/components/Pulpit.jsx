@@ -5,13 +5,13 @@ import { onSnapshot } from '../utils/subskrypcje'
 import { db } from '../firebase/config'
 import { format, subDays, addDays, parseISO, isPast, isToday } from 'date-fns'
 import { pl } from 'date-fns/locale'
-import { isMonthlyPaymentOn, walutaPlatnosci } from '../utils/paymentLogic'
+import { isPaymentOn, periodKey, walutaPlatnosci } from '../utils/paymentLogic'
 import { expandEvents } from '../utils/calendarRecurrence'
 import { eventsOnDate } from '../utils/calendarDay'
 import {
   IconBudget, IconHabits, IconTodo, IconPrayer, IconBook,
   IconFlame, IconChevronRight, IconCheck, IconClock,
-  IcSun, IcCar, IcStones, IcSparkles,
+  IcSun, IcCar, IcStones, IcSparkles, IconSearch,
 } from './Icons'
 import { Ring } from './ChartPrimitives'
 import { fmt, getCurrencyCode } from '../utils/currency'
@@ -25,6 +25,9 @@ import { spalanie, terminyAuta, fmt1 } from '../utils/carLogic'
 import { podsumowanie as podsumowanieIpl, dawnoTemu, oczyscUkryte } from '../utils/iplLogic'
 import { MODULE_ACCENTS } from '../utils/moduleColors'
 import { dni, odmiana } from '../utils/odmiana'
+import { doOgarniecia } from '../utils/doOgarniecia'
+import { ustawOdznake } from '../utils/odznaka'
+import DoOgarniecia from './DoOgarniecia'
 
 const TODAY = () => format(new Date(), 'yyyy-MM-dd')
 
@@ -36,7 +39,7 @@ function greeting() {
   return 'Dobry wieczór'
 }
 
-export default function Pulpit({ user, onNavigate, visibleIds }) {
+export default function Pulpit({ user, onNavigate, visibleIds, onSearch, onSettings }) {
   // Pulpit pokazuje tylko te moduły, które użytkownik zostawił widoczne
   // (Ustawienia → Twoje aplikacje). Brak listy = pokazujemy wszystko.
   const shows = (id) => !visibleIds || visibleIds.includes(id)
@@ -56,6 +59,7 @@ export default function Pulpit({ user, onNavigate, visibleIds }) {
   const [auto, setAuto]             = useState({})
   const [iplWpisy, setIplWpisy]     = useState([])
   const [iplUkryte, setIplUkryte]   = useState([])
+  const [ostatniaKopia, setOstatniaKopia] = useState(undefined) // undefined = jeszcze nie wiadomo
 
   useEffect(() => {
     const subs = [
@@ -97,6 +101,8 @@ export default function Pulpit({ user, onNavigate, visibleIds }) {
         s => setIplWpisy(s.docs.map(d => ({ id: d.id, ...d.data() }))), bladSubskrypcji('iplZabiegi')),
       onSnapshot(doc(db, 'users', user.uid, 'settings', 'ipl'),
         s => setIplUkryte(oczyscUkryte(s.data()?.ukryte)), bladSubskrypcji('settings/ipl', { przyBledzie: () => setIplUkryte([]) })),
+      onSnapshot(doc(db, 'users', user.uid, 'settings', 'backup'),
+        s => { if (s.exists() || !s.metadata?.fromCache) setOstatniaKopia(s.data()?.ostatnia || null) }, bladSubskrypcji('settings/backup')),
     ]
     return () => subs.forEach(u => u())
   }, [user.uid])
@@ -231,9 +237,8 @@ export default function Pulpit({ user, onNavigate, visibleIds }) {
     todos.filter(t => !t.done && t.dueDate === dateStr).forEach(t => {
       items.push({ key: 'td-' + t.id + '-' + dateStr, module: 'todo', color: '#5BB6D9', time: null, label: t.title, meta: 'zadanie' })
     })
-    // Płatności (miesięczne, w dniu, jeszcze nieodhaczone)
-    const period = format(d, 'yyyy-MM')
-    payments.filter(p => isMonthlyPaymentOn(p, d) && !p.donePeriods?.includes(period)).forEach(p => {
+    // Płatności wypadające tego dnia, jeszcze nieodhaczone w swoim okresie
+    payments.filter(p => isPaymentOn(p, d) && !p.donePeriods?.includes(periodKey(d, p.frequency))).forEach(p => {
       items.push({ key: 'pm-' + p.id + '-' + dateStr, module: 'budget', color: '#E0B15A', time: null, label: p.name, meta: privateMode ? '••' : `${p.type === 'income' ? '+' : '−'}${fmt(p.amount, walutaPlatnosci(p, accounts))}` })
     })
     // Sortuj: z godziną najpierw (wg godziny), reszta po. Pozycje z ukrytych
@@ -242,6 +247,14 @@ export default function Pulpit({ user, onNavigate, visibleIds }) {
   }
   const agenda         = useMemo(() => buildAgenda(today),    [events, todos, payments, accounts, privateMode, today, visibleIds])
   const agendaTomorrow = useMemo(() => buildAgenda(tomorrow), [events, todos, payments, accounts, privateMode, tomorrow, visibleIds])
+
+  /* ── DO OGARNIĘCIA ── zaległe i zbliżające się terminy z widocznych modułów */
+  const zalegle = useMemo(
+    () => doOgarniecia({ todos, payments, auto, ostatniaKopia }, today).filter(z => !z.modul || shows(z.modul)),
+    [todos, payments, auto, ostatniaKopia, today, visibleIds], // eslint-disable-line react-hooks/exhaustive-deps -- shows zależy od visibleIds
+  )
+  const naIkonie = zalegle.filter(z => z.pilne).length + agenda.filter(a => a.module === 'todo').length
+  useEffect(() => { ustawOdznake(naIkonie) }, [naIkonie])
 
   const habitsLeft = habitsStat.due - habitsStat.done
   const prayerLeft = prayerStat.active - prayerStat.prayedToday
@@ -252,9 +265,12 @@ export default function Pulpit({ user, onNavigate, visibleIds }) {
     <div className="pulpit">
       {/* Powitanie */}
       <div className="pulpit-hero">
-        <div className="pulpit-hero-kicker" style={{ textTransform: 'capitalize' }}>{dateLabel}</div>
+        <div className="pulpit-hero-kicker">{dateLabel}</div>
         <h1 className="pulpit-hero-title">{greeting()}, {(user?.displayName || 'Laura').split(' ')[0]}</h1>
+        <button type="button" className="pulpit-szukaj" onClick={onSearch}><IconSearch size={15} /> Szukaj w całej apce</button>
       </div>
+
+      <DoOgarniecia pozycje={zalegle} onOtworz={z => (z.modul ? onNavigate(z.modul) : onSettings())} />
 
       {/* DZIŚ i JUTRO — wspólna agenda */}
       <div className="pulpit-today">

@@ -60,6 +60,20 @@ export function isMonthlyPaymentOn(p, date) {
   return isPaymentActive(p, startOfDay(date))
 }
 
+// Dzień płatności dowolnej częstotliwości — do agendy i kalendarza w telefonie:
+//  - weekly: w dniu tygodnia daty „obowiązuje od", a bez niej w poniedziałek,
+//  - yearly: w rocznicę „obowiązuje od"; bez tej daty dnia nie znamy (false).
+export function isPaymentOn(p, date) {
+  const freq = p?.frequency || 'monthly'
+  if (freq === 'monthly') return isMonthlyPaymentOn(p, date)
+  if (!isPaymentActive(p, startOfDay(date))) return false
+  const od = p.dateFrom ? parseISO(p.dateFrom) : null
+  if (freq === 'weekly') return date.getDay() === (od ? od.getDay() : 1)
+  if (!od || od.getMonth() !== date.getMonth()) return false
+  // 29 lutego w roku nieprzestępnym wypada 28.
+  return date.getDate() === Math.min(od.getDate(), getDaysInMonth(date))
+}
+
 // Czy płatność powinna zostać automatycznie/ręcznie zaksięgowana w tym okresie.
 //  - monthly: dopiero od ustawionego dnia miesiąca
 //  - yearly:  dopiero od rocznicy daty „obowiązuje od" (jeśli ustawiona);

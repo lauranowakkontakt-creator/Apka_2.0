@@ -70,3 +70,11 @@ test('rozbijWgLat — suma i podział na lata, od największej', () => {
   assert.equal(r.wiersze[0].suma, 31)
   assert.equal(r.wiersze[1].poLatach[2024], 10)
 })
+
+test('rozroznijKolory: powtórzony kolor dostaje wolny z palety, pierwszy zostaje', async () => {
+  const { rozroznijKolory } = await import('../src/utils/analityka.js')
+  const wynik = rozroznijKolory([{ nazwa: 'a', kolor: '#A07B4F' }, { nazwa: 'b', kolor: '#a07b4f' }, { nazwa: 'c', kolor: '#7C8AF0' }, { nazwa: 'd' }])
+  assert.equal(wynik[0].kolor, '#A07B4F')
+  assert.equal(wynik[2].kolor, '#7C8AF0', 'kolor zajęty dalej na liście nie może zostać rozdany')
+  assert.equal(new Set(wynik.map(p => p.kolor.toLowerCase())).size, 4)
+})

@@ -207,6 +207,7 @@ export function seedDemoData(put, Timestamp) {
     tx({ type: 'expense', amount: money(8, 160), ...catFields(c), subcategoryId: sub.id, subcategoryLabel: sub.label, currency: 'PLN', description: '', date: ts(withTime(daysAgo(int(0, 60)))), accountId: bank.id })
   }
 
+  put(base('settings'), 'budgetLimits', { limits: { jedzenie: 900, kawa: 60, transport: 250, rozrywka: 200 }, currency: 'PLN' })
   put(base('settings'), 'tithe', { enabled: true, percent: 10, carryOver: money(-50, 150) })
 
   // ── Nawyki ───────────────────────────────────────────────────────────────

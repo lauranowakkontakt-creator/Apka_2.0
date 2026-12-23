@@ -20,6 +20,8 @@ import { sortTransactionsByDate } from '../utils/txSort'
 import TitheView from './budget/TitheView'
 import SavingsGoals from './budget/SavingsGoals'
 import Reminders from './budget/Reminders'
+import LimityKategorii from './budget/LimityKategorii'
+import LimityFormularz from './budget/LimityFormularz'
 import Debtors from './budget/Debtors'
 import CategoriesView from './budget/CategoriesView'
 import ShoppingList from './budget/ShoppingList'
@@ -34,6 +36,7 @@ import { bladSubskrypcji } from '../utils/polaczenie'
 import { inPLN, investedNet } from '../utils/moneyFlow'
 import { useCategoryColors } from '../utils/useCategoryColors'
 import { portfele, wPortfelu } from '../utils/portfele'
+import { useLimity } from '../utils/useLimity'
 
 // Tytuły podstron pokazywane na pasku „wstecz" (nawigacja bez zakładek)
 const SUB_LABELS = {
@@ -62,6 +65,7 @@ export default function Dashboard({ user, setHeaderExtras }) {
     try { return localStorage.getItem('mw_wallet') || getCurrencyCode() } catch { return getCurrencyCode() }
   })
   const kolorKat = useCategoryColors(user.uid)
+  const { limity, kategorie } = useLimity(user.uid)
   const [recent, setRecent] = useState([])
   // Portfel, z którego weszliśmy w „Wszystkie →" — lista transakcji pokazuje wtedy
   // tylko jego transakcje (null = zwykły widok miesiąca, wszystkie waluty).
@@ -134,6 +138,7 @@ export default function Dashboard({ user, setHeaderExtras }) {
     if (id === 'transfer')   return setModal('transfer')
     if (id === 'search')     return setModal('search')
     if (id === 'tithe')      return setModal('tithe')
+    if (id === 'limits')     return setModal('limits')
     if (id === 'goals')      return setModal('goals')
     if (id === 'reminders')  return setModal('reminders')
     if (id === 'debtors')    return setModal('debtors')
@@ -346,6 +351,9 @@ export default function Dashboard({ user, setHeaderExtras }) {
             </div>
           </div>
 
+          <LimityKategorii limity={limity} kategorie={kategorie} transakcje={transactions}
+            money={money} kolorKat={kolorKat} onEdit={() => setModal('limits')} />
+
           {/* Ostatnie transakcje */}
           <div className="rev-section">
             <div className="rev-section-head">
@@ -507,6 +515,7 @@ export default function Dashboard({ user, setHeaderExtras }) {
       {modal === 'transfer'    && <TransferForm   user={user} onClose={() => setModal(null)} />}
       {modal === 'search'      && <SearchPanel    user={user} privateMode={privateMode} onClose={() => setModal(null)} onEdit={(t) => { setModal(null); setEditTransaction(t); setShowForm(true) }} />}
       {modal === 'tithe'       && <TitheView      user={user} privateMode={privateMode} onClose={() => setModal(null)} />}
+      {modal === 'limits'      && <LimityFormularz user={user} limity={limity} kategorie={kategorie} onClose={() => setModal(null)} />}
       {modal === 'goals'       && <SavingsGoals   user={user} privateMode={privateMode} onClose={() => setModal(null)} />}
       {modal === 'reminders'   && <Reminders      user={user} privateMode={privateMode} onClose={() => setModal(null)} />}
       {modal === 'debtors'     && <Debtors        user={user} privateMode={privateMode} onClose={() => setModal(null)} />}
