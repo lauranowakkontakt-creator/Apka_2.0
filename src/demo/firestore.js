@@ -372,10 +372,18 @@ function setPath(obj, dotted, value) {
 
 const notFound = (ref) => Object.assign(new Error(`[demo] No document to update: ${ref.path}`), { code: 'not-found', name: 'FirebaseError' })
 
+// Test odmowy zapisu: kod błędu, którym baza odpowie na każdy zapis (null = działa).
+let odmowa = null
+export const __odmawiajZapisow = (kod) => { odmowa = kod }
+
 function checkData(data, where) {
+  if (odmowa) throw Object.assign(new Error(`[demo] ${where}: ${odmowa}`), { code: odmowa, name: 'FirebaseError' })
   const bad = (v, p) => {
     if (v === undefined) throw Object.assign(new Error(`[demo] ${where}: pole „${p}" ma wartość undefined — prawdziwy Firestore odrzuciłby ten zapis`), { code: 'invalid-argument' })
-    if (Array.isArray(v)) v.forEach((x, i) => bad(x, `${p}[${i}]`))
+    if (Array.isArray(v)) {
+      if (v.some(Array.isArray)) throw Object.assign(new Error(`[demo] ${where}: pole „${p}" to tablica w tablicy — prawdziwy Firestore odrzuciłby ten zapis`), { code: 'invalid-argument' })
+      v.forEach((x, i) => bad(x, `${p}[${i}]`))
+    }
     else if (isPlainObj(v)) for (const k of Object.keys(v)) bad(v[k], p ? `${p}.${k}` : k)
   }
   bad(data, '')

@@ -1,6 +1,6 @@
 import { SymbolChip } from './wspolne'
 import { db } from '../../firebase/config'
-import { scrubSymbolFromDreams, mergeSymbols, symbolForms, parseAliasInput, symbolMatchesQuery } from '../../utils/dreams'
+import { scrubSymbolFromDreams, mergeSymbols, parseAliasInput, symbolMatchesQuery } from '../../utils/dreams'
 import { confirmDialog } from '../ConfirmModal'
 import { IconChevronLeft, IconChevronRight, IconTag, IconTrash } from '../Icons'
 import { toast } from '../Toast'
@@ -114,10 +114,10 @@ export default function SymbolsView({ user, symbols, dreams, counts, categories,
     }
   }
 
-  const add = async () => {
+  const add = () => {
     const n = name.trim()
     if (!n) return
-    if (!symbols.some(s => symbolForms(s).some(f => f.toLowerCase() === n.toLowerCase()))) await onCreateSymbol(n)
+    onCreateSymbol(n) // istniejącego nie dubluje
     setName(''); setAdding(false)
   }
 

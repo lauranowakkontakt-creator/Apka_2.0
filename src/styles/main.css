@@ -25,9 +25,9 @@
   --info: #7C8AF0;
   --violet: #9B7CF0;
   --sky: #5BB6D9;
-  --font-sans: 'Space Grotesk', -apple-system, sans-serif;
-  --font-mono: 'Space Grotesk', -apple-system, sans-serif;
-  --font-serif: 'Space Grotesk', sans-serif;
+  --font-sans: 'Space Grotesk Variable', -apple-system, sans-serif;
+  --font-mono: 'Space Grotesk Variable', -apple-system, sans-serif;
+  --font-serif: 'Space Grotesk Variable', sans-serif;
   --r-sm: 10px; --r: 14px; --r-lg: 20px;
   /* legacy aliases */
   --radius-sm: 10px; --radius: 14px; --radius-lg: 20px;
@@ -4049,3 +4049,48 @@ textarea:focus-visible, a:focus-visible, summary:focus-visible,
 .ipl-postep-wynik { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .ipl-postep-wynik b { font-size: 14px; color: var(--accent); }
 .ipl-postep-wynik small { font-size: 10.5px; color: var(--text-muted); }
+
+/* ===== FORMULARZ SNU ===== */
+.label-note { color: var(--text-muted); font-weight: 400; }
+.dream-text { position: relative; }
+.dream-text-tools { display: flex; gap: 8px; margin-top: 8px; }
+.dream-text-tools button {
+  padding: 8px 14px; min-height: 36px; border-radius: 99px; cursor: pointer;
+  border: 1px solid var(--border-strong); background: var(--surface2); color: var(--text-sub);
+  font-size: 13px; font-weight: 600;
+}
+.dream-text-tools button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.dream-text-tools button:disabled { opacity: .45; cursor: default; }
+.dream-suggest {
+  margin-top: 6px; overflow: hidden; border-radius: var(--r-sm);
+  border: 1px solid var(--border-strong); background: var(--popover-bg);
+  box-shadow: 0 8px 24px rgba(0,0,0,.18); scroll-margin: 12px;
+}
+.dream-suggest-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px;
+  border: none; border-bottom: 1px solid var(--border); background: transparent; color: var(--text);
+  font-size: 13px; font-weight: 500; text-align: left; cursor: pointer;
+}
+.dream-suggest-item:last-child { border-bottom: none; }
+.dream-suggest-item:hover { background: var(--surface3); }
+.dream-suggest-item.new { color: var(--accent); font-weight: 600; }
+.dream-suggest-icon {
+  --kolor: var(--accent);
+  display: grid; place-items: center; width: 26px; height: 26px; flex-shrink: 0; border-radius: 7px;
+  background: color-mix(in oklab, var(--kolor) 15%, transparent); color: var(--kolor);
+}
+.dream-suggest-note { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; font-size: 10px; color: var(--text-muted); }
+.dream-hint { margin-top: 6px; font-size: 11px; color: var(--text-muted); }
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-btn { padding: 4px 0; border: none; background: none; cursor: pointer; }
+.chip-btn.new {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border-radius: 99px;
+  border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent);
+  font-size: 12px; font-weight: 600;
+}
+.draft-note {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 10px 12px; border-radius: var(--r-sm); font-size: 12.5px; color: var(--text-sub);
+  background: var(--accent-soft); border: 1px solid color-mix(in oklab, var(--accent) 35%, transparent);
+}
+.draft-note button { border: none; background: none; color: var(--accent); font-size: 12.5px; font-weight: 700; cursor: pointer; }

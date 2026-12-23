@@ -14,7 +14,10 @@ import DreamMenu from './DreamMenu'
 import DreamStats from './DreamStats'
 import SymbolsView from './SymbolsView'
 import { Timestamp, collection, doc, orderBy, query } from 'firebase/firestore'
-import { addDoc, deleteDoc } from '../../utils/zapis'
+import { deleteDoc, setDoc } from '../../utils/zapis'
+import { znajdzSymbol } from '../../utils/dreamRecord'
+import { log } from '../../utils/logger'
+import { toast } from '../Toast'
 import { onSnapshot } from '../../utils/subskrypcje'
 import { useEffect, useMemo, useState } from 'react'
 
@@ -99,12 +102,19 @@ export default function DreamDashboard({ user, focusId, onFocusConsumed, setHead
     if (selectedId === id) setSelectedId(null)
   }
 
-  const createSymbol = async (name) => {
+  // Id nadajemy od razu, a zapis leci w tle: formularz snu nie może czekać na
+  // serwer w środku pisania. Istniejącego symbolu nie dublujemy.
+  const createSymbol = (nazwa) => {
+    const name = nazwa.trim()
+    const istniejacy = znajdzSymbol(symbols, name)
+    if (istniejacy) return istniejacy
     const color = SYMBOL_COLORS[Math.floor(Math.random() * SYMBOL_COLORS.length)]
-    const ref = await addDoc(collection(db, 'users', user.uid, 'dreamSymbols'), {
-      name: name.trim(), color, createdAt: Timestamp.now(),
+    const ref = doc(collection(db, 'users', user.uid, 'dreamSymbols'))
+    setDoc(ref, { name, color, createdAt: Timestamp.now() }).catch(blad => {
+      log.blad('sny', 'nie zapisano symbolu', blad)
+      toast.error(`Symbol „${name}” się nie zapisał. Spróbuj dodać go jeszcze raz.`)
     })
-    return { id: ref.id, name: name.trim(), color }
+    return { id: ref.id, name, color }
   }
 
   const openSymbol = (id) => { setSelectedId(null); setTab('symbols'); setSelectedSymbolId(id) }

@@ -153,3 +153,14 @@ export function _rejestrAwarii() {
 export function usePolaczenie() {
   return useSyncExternalStore(subskrybuj, () => migawka, () => migawkaSerwera)
 }
+
+const OPISY_BLEDOW = {
+  'permission-denied': 'Baza odmówiła zapisu. Wyloguj się i zaloguj ponownie.',
+  unauthenticated: 'Sesja wygasła. Zaloguj się ponownie.',
+  'invalid-argument': 'Wpis zawiera coś, czego baza nie przyjmuje, albo jest za długi.',
+  'resource-exhausted': 'Dzienny limit bazy jest wyczerpany. Spróbuj jutro.',
+}
+
+/** Zrozumiałe zdanie o nieudanym zapisie — zamiast kodu z SDK albo ciszy. */
+export const opisBleduZapisu = (blad) =>
+  OPISY_BLEDOW[blad?.code] || 'Nie udało się zapisać. Spróbuj ponownie.'
