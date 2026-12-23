@@ -7,6 +7,10 @@ const subs = new Set()
 const emit = () => subs.forEach(fn => setTimeout(() => fn(current), 0))
 
 export const getAuth = () => ({ get currentUser() { return current } })
+export const initializeAuth = getAuth
+export const indexedDBLocalPersistence = {}
+export const browserLocalPersistence = {}
+export const browserSessionPersistence = {}
 export class GoogleAuthProvider {}
 export const connectAuthEmulator = () => {}
 export function onAuthStateChanged(_auth, fn) {

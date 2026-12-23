@@ -1,6 +1,10 @@
 import { initializeApp } from 'firebase/app'
-import { getAuth, GoogleAuthProvider, connectAuthEmulator } from 'firebase/auth'
+import {
+  getAuth, initializeAuth, GoogleAuthProvider, connectAuthEmulator,
+  indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence,
+} from 'firebase/auth'
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator } from 'firebase/firestore'
+import { odczytajOsobe } from '../utils/pamiecSesji'
 
 // Konfiguracja środowiska — Apka 2.0.
 //
@@ -52,7 +56,14 @@ console.info(`[firebase] projekt: ${firebaseConfig.projectId}${USE_EMULATORS ? '
 
 export const app = initializeApp(firebaseConfig)
 
-export const auth = getAuth(app)
+// getAuth() ładuje na telefonach ukrytą ramkę logowania Google i czeka na nią przy
+// KAŻDYM starcie, choć potrzebna jest tylko na ekranie logowania. Gdy ktoś był tu
+// już zalogowany, startujemy bez niej; ekran logowania dostaje pełną wersję
+// (App przeładowuje stronę, jeśli sesja jednak wygasła).
+export const SZYBKI_START = !!odczytajOsobe()
+export const auth = SZYBKI_START
+  ? initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence] })
+  : getAuth(app)
 export const googleProvider = new GoogleAuthProvider()
 
 // Firestore z twardszym transportem i lokalnym cache — leczy „czasami nic się

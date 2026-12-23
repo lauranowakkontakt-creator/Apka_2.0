@@ -57,9 +57,10 @@ test('App: każdy moduł poza Pulpitem ma leniwy import i jest renderowany', () 
   for (const id of moduleIds) {
     if (id === 'home') continue
     assert.match(APP, new RegExp(`activeModule === '${id}'`), `moduł ${id} nie jest renderowany`)
+    // Każdy moduł to osobny chunk — inaczej rosłoby wejście na telefonie.
+    assert.match(APP, new RegExp(`  ${id}: \\(\\) => import\\('\\./components/`), `moduł ${id} nie jest osobnym chunkiem`)
+    assert.match(APP, new RegExp(`lazy\\(KOD_MODULOW\\.${id}\\)`), `moduł ${id} nie jest leniwy`)
   }
-  // Nowe moduły dokładamy jako osobne chunki — inaczej rosłoby wejście na telefonie.
-  assert.match(APP, /lazy\(\(\) => import\('\.\/components\/gratitude\/GratitudeDashboard'\)\)/)
 })
 
 test('App: kolejność i ukrywanie modułów idzie przez moduleLayout', () => {
@@ -138,7 +139,7 @@ test('Nawyki: dzień zrobiony mimo wyjazdu ma własne oznaczenie', () => {
 
 test('Nastrój jest osobną aplikacją — nie siedzi już w Nawykach', () => {
   assert.ok(moduleIds.includes('mood'), 'brak modułu Nastrój w buildModules')
-  assert.match(APP, /lazy\(\(\) => import\('\.\/components\/mood\/MoodDashboard'\)\)/)
+  assert.match(APP, /mood: \(\) => import\('\.\/components\/mood\/MoodDashboard'\)/)
   const habits = read('src/components/habits/HabitsDashboard.jsx')
   assert.ok(!/MoodDashboard/.test(habits), 'Nawyki nadal ładują Nastrój')
   assert.ok(!/hdr-mood/.test(habits), 'w belce Nawyków nadal jest twarz nastroju')
@@ -181,7 +182,7 @@ test('Stary Wspomnik (kolekcja memories) nie wraca — zostaje tylko w kopii', (
 
 test('Wspomnik — co Bóg zrobił: moduł, kafelek, przypominajka, kopia', () => {
   assert.ok(moduleIds.includes('wspomnik'), 'brak Wspomnika w buildModules')
-  assert.match(APP, /lazy\(\(\) => import\('\.\/components\/wspomnik\/WspomnikDashboard'\)\)/)
+  assert.match(APP, /wspomnik: \(\) => import\('\.\/components\/wspomnik\/WspomnikDashboard'\)/)
   assert.match(PULPIT, /shows\('wspomnik'\)/, 'brak kafelka Wspomnika na Pulpicie')
   const wsp = read('src/components/wspomnik/WspomnikDashboard.jsx')
   assert.match(wsp, /pickBySeed/, 'brak przypominajki')

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#D2552E" />
+    <meta name="theme-color" content="#0B0C12" />
     <meta name="description" content="Apka - budżet, nawyki, modlitwa i więcej" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -12,12 +12,20 @@
     <meta name="apple-mobile-web-app-title" content="Apka 2.0" />
     <link rel="apple-touch-icon" href="/icon-192.png?v=2" />
     <title>Apka 2.0</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      /* Pierwszy obraz, zanim wczyta się kod: tło apki zamiast białego błysku */
+      html { background: #0B0C12; }
+      .start { position: fixed; inset: 0; display: grid; place-items: center; }
+      .start::after {
+        content: ''; width: 40px; height: 40px; border-radius: 50%;
+        border: 2px solid rgba(223, 225, 243, .1); border-top-color: #E0673E;
+        animation: start-obrot .8s linear infinite;
+      }
+      @keyframes start-obrot { to { transform: rotate(360deg); } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="start" role="status" aria-label="Ładowanie"></div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -1,40 +1,38 @@
 import { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react'
 import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth'
-import { auth, USE_EMULATORS } from './firebase/config'
+import { auth, SZYBKI_START, USE_EMULATORS } from './firebase/config'
 import Login from './components/Login'
 import Pulpit from './components/Pulpit'
 // Moduły ładowane leniwie — każdy trafia do osobnego chunka, więc start
 // aplikacji (zwłaszcza na telefonie) nie ciągnie kodu wszystkich modułów naraz.
-const Dashboard = lazy(() => import('./components/Dashboard'))
-const HabitsDashboard = lazy(() => import('./components/habits/HabitsDashboard'))
-const TodoDashboard = lazy(() => import('./components/todo/TodoDashboard'))
-const CalendarDashboard = lazy(() => import('./components/calendar/CalendarDashboard'))
-const PrayerDashboard = lazy(() => import('./components/prayer/PrayerDashboard'))
-const BibleDashboard = lazy(() => import('./components/bible/BibleDashboard'))
-const PeopleHub = lazy(() => import('./components/people/PeopleHub'))
-const DreamDashboard = lazy(() => import('./components/dream/DreamDashboard'))
-const GratitudeDashboard = lazy(() => import('./components/gratitude/GratitudeDashboard'))
-const WspomnikDashboard = lazy(() => import('./components/wspomnik/WspomnikDashboard'))
-const MoodDashboard = lazy(() => import('./components/mood/MoodDashboard'))
-const AutoDashboard = lazy(() => import('./components/auto/AutoDashboard'))
-const IplDashboard = lazy(() => import('./components/ipl/IplDashboard'))
-// Te same importy co wyżej — bundler łączy je w jeden chunk; lista służy do
-// dociągnięcia kodu modułów w wolnej chwili (patrz efekt w App).
-const MODULY_DO_DOCIAGNIECIA = [
-  () => import('./components/Dashboard'),
-  () => import('./components/habits/HabitsDashboard'),
-  () => import('./components/todo/TodoDashboard'),
-  () => import('./components/calendar/CalendarDashboard'),
-  () => import('./components/prayer/PrayerDashboard'),
-  () => import('./components/bible/BibleDashboard'),
-  () => import('./components/people/PeopleHub'),
-  () => import('./components/dream/DreamDashboard'),
-  () => import('./components/gratitude/GratitudeDashboard'),
-  () => import('./components/wspomnik/WspomnikDashboard'),
-  () => import('./components/mood/MoodDashboard'),
-  () => import('./components/auto/AutoDashboard'),
-  () => import('./components/ipl/IplDashboard'),
-]
+const KOD_MODULOW = {
+  budget: () => import('./components/Dashboard'),
+  habits: () => import('./components/habits/HabitsDashboard'),
+  todo: () => import('./components/todo/TodoDashboard'),
+  calendar: () => import('./components/calendar/CalendarDashboard'),
+  prayer: () => import('./components/prayer/PrayerDashboard'),
+  bible: () => import('./components/bible/BibleDashboard'),
+  people: () => import('./components/people/PeopleHub'),
+  dream: () => import('./components/dream/DreamDashboard'),
+  gratitude: () => import('./components/gratitude/GratitudeDashboard'),
+  wspomnik: () => import('./components/wspomnik/WspomnikDashboard'),
+  mood: () => import('./components/mood/MoodDashboard'),
+  auto: () => import('./components/auto/AutoDashboard'),
+  ipl: () => import('./components/ipl/IplDashboard'),
+}
+const Dashboard = lazy(KOD_MODULOW.budget)
+const HabitsDashboard = lazy(KOD_MODULOW.habits)
+const TodoDashboard = lazy(KOD_MODULOW.todo)
+const CalendarDashboard = lazy(KOD_MODULOW.calendar)
+const PrayerDashboard = lazy(KOD_MODULOW.prayer)
+const BibleDashboard = lazy(KOD_MODULOW.bible)
+const PeopleHub = lazy(KOD_MODULOW.people)
+const DreamDashboard = lazy(KOD_MODULOW.dream)
+const GratitudeDashboard = lazy(KOD_MODULOW.gratitude)
+const WspomnikDashboard = lazy(KOD_MODULOW.wspomnik)
+const MoodDashboard = lazy(KOD_MODULOW.mood)
+const AutoDashboard = lazy(KOD_MODULOW.auto)
+const IplDashboard = lazy(KOD_MODULOW.ipl)
 import SettingsDrawer from './components/SettingsDrawer'
 import MoreSheet from './components/MoreSheet'
 import ErrorBoundary from './components/ErrorBoundary'
@@ -45,6 +43,8 @@ import { getLayout, saveLayout, applyLayout, visibleModules, navModules } from '
 import { getCurrencyCode } from './utils/currency'
 import { useSynchronizujIkonyKategorii } from './utils/useSynchronizujIkony'
 import { useRegularPaymentsProcessor } from './utils/regularPayments'
+import { daneOsoby, odczytajOsobe, taSamaOsoba, zapamietajOsobe } from './utils/pamiecSesji'
+import { useNowaWersja } from './utils/nowaWersja'
 import { useDzien } from './utils/useDzien'
 import { useModalA11y } from './utils/useModalA11y'
 import { usePolaDaty } from './utils/usePolaDaty'
@@ -62,7 +62,7 @@ import { useSynchronizujUklad, zapiszUkladWBazie } from './utils/useSynchronizuj
 const LOCAL_EMAIL = 'laura@lokalnie.dev'
 const LOCAL_PASSWORD = 'lokalnie-123'
 const DEV_USER = { displayName: 'Laura', photoURL: null, email: LOCAL_EMAIL }
-const asLocalUser = (u) => u ? { ...DEV_USER, uid: u.uid } : null
+const doOsoby = (u) => daneOsoby(USE_EMULATORS && u ? { ...DEV_USER, uid: u.uid } : u)
 
 async function signInLocal() {
   try {
@@ -99,8 +99,9 @@ function buildModules() {
 const MODULE_IDS = buildModules().map(m => m.id)
 
 export default function App() {
-  const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(true)
+  // Ostatnio zalogowana osoba od razu, bez czekania na serwer (patrz pamiecSesji)
+  const [user, setUser] = useState(odczytajOsobe)
+  const [loading, setLoading] = useState(!user)
   // Po odświeżeniu wracamy do ostatnio otwartego modułu (walidacja po znanych id)
   const [activeModule, setActiveModule] = useState(() => {
     try {
@@ -111,6 +112,8 @@ export default function App() {
   useEffect(() => {
     try { localStorage.setItem('mw_activeModule', activeModule) } catch {}
   }, [activeModule])
+  // Kod otwartego modułu pobieramy od razu, równolegle z logowaniem
+  useEffect(() => { KOD_MODULOW[activeModule]?.().catch(() => {}) }, [activeModule])
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   // Akcje modułu wstrzykiwane do górnej belki („Apka") — jeden pasek zamiast dwóch
@@ -160,6 +163,7 @@ export default function App() {
   // księgują się także wtedy, gdy apka jest otwarta przez kilka dni.
   const dzien = useDzien()
   useRegularPaymentsProcessor(user?.uid, dzien)
+  useNowaWersja()
   useModalA11y()
   usePolaDaty()
 
@@ -169,10 +173,11 @@ export default function App() {
     if (!user) return
     const wolnaChwila = window.requestIdleCallback || ((f) => setTimeout(f, 1500))
     const anuluj = window.cancelIdleCallback || clearTimeout
+    const kolejka = Object.values(KOD_MODULOW)
     let i = 0, id = 0
     const nastepny = () => {
-      if (i >= MODULY_DO_DOCIAGNIECIA.length) return
-      MODULY_DO_DOCIAGNIECIA[i++]().catch(() => {})
+      if (i >= kolejka.length) return
+      kolejka[i++]().catch(() => {})
       id = wolnaChwila(nastepny)
     }
     id = wolnaChwila(nastepny)
@@ -218,7 +223,11 @@ export default function App() {
         return
       }
       clearTimeout(timeout)
-      setUser(USE_EMULATORS ? asLocalUser(u) : u)
+      const osoba = doOsoby(u)
+      zapamietajOsobe(osoba)
+      // Szybki start nie ma okna logowania Google — ekran logowania potrzebuje pełnego.
+      if (!osoba && SZYBKI_START) { window.location.reload(); return }
+      setUser(poprzednia => (taSamaOsoba(poprzednia, osoba) ? poprzednia : osoba))
       setLoading(false)
     }, () => { clearTimeout(timeout); setLoading(false) })
     return () => { unsubscribe(); clearTimeout(timeout) }
