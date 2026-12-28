@@ -257,6 +257,8 @@ export function timelineTicks(from, to) {
       ? new Date(kursor.getFullYear() + 1, 0, 1)
       : startOfMonth(addMonths(kursor, 1))
   }
+  // Start pod koniec miesiąca (roku): dosunięty pierwszy podpis wszedłby na drugi.
+  if (ticks.length > 2 && ticks[1].leftPct - ticks[0].leftPct < 8) ticks.shift()
   return ticks
 }
 

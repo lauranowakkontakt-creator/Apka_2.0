@@ -181,3 +181,38 @@ test('dwa auta: osobne wpisy, zmiana głównego, usunięcie z wpisami', async ()
   assert.deepEqual(bledy, [])
   await strona.close()
 })
+
+test('data: rok da się wpisać z klawiatury, a niedokończona blokuje zapis', async () => {
+  const { strona, bledy } = await pusteAuto(MALY_TELEFON)
+  await strona.locator('[role=tab]', { hasText: 'Auto' }).last().click()
+  await strona.locator('#auto-oc').pressSequentially('1503')
+  await strona.locator('#auto-nazwa').fill('Astra')
+  await strona.locator('.auto-dane .btn-save').click(); await strona.waitForTimeout(300)
+  assert.match(await strona.locator('.pole-daty-blad').innerText(), /Wpisz całą datę/)
+  assert.match(await strona.locator('.auto-termin').first().innerText(), /nie ustawiono/)
+  // dotknięcie wypełnionego pola zaznacza całość, więc nową datę pisze się od razu
+  await strona.locator('#auto-nazwa').click()
+  await strona.locator('#auto-oc').click(); await strona.waitForTimeout(100)
+  await strona.keyboard.type('15032031')
+  assert.equal(await strona.locator('#auto-oc').inputValue(), '15.03.2031')
+  // sam rok, poprawiony na końcu wpisanej daty
+  await strona.locator('#auto-oc').press('Backspace')
+  await strona.locator('#auto-oc').pressSequentially('2')
+  await strona.locator('.auto-dane .btn-save').click(); await strona.waitForTimeout(400)
+  assert.match(await strona.locator('.auto-termin', { hasText: 'OC' }).innerText(), /15 mar 2032/)
+  assert.deepEqual(bledy, [])
+  await strona.close()
+})
+
+test('wąski telefon: napisy mieszczą się w przyciskach i zakładkach', async () => {
+  for (const width of [320, 375]) {
+    const { strona } = await otworzModul(ctx, 'auto', { width, height: 740 })
+    await strona.locator('.content-inner [role=tab]', { hasText: 'Auto' }).last().click(); await strona.waitForTimeout(300)
+    const zle = await strona.evaluate(() => [...document.querySelectorAll('.auto button, .auto .pole-daty input[type=text]')]
+      .filter(b => { const r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect(), p = b.getBoundingClientRect()
+        return b.scrollWidth > b.clientWidth + 1 || (t.width > 0 && (t.left < p.left - 1 || t.right > p.right + 1)) })
+      .map(b => b.innerText || b.id))
+    assert.deepEqual(zle, [], `${width}px`)
+    await strona.close()
+  }
+})

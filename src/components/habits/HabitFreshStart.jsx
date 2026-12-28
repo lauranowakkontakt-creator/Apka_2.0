@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import PoleDaty from '../PoleDaty'
 import { doc } from 'firebase/firestore'
 import { writeBatch } from '../../utils/zapis'
 import { format } from 'date-fns'
@@ -164,8 +165,8 @@ export default function HabitFreshStart({ user, habits = [], pauses = [], onClos
                 <div style={{ fontSize: 9, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '.18em', textTransform: 'uppercase', marginBottom: 7 }}>
                   Kiedy skończyłaś? (ostatni dzień)
                 </div>
-                <input type="date" className="form-input" value={dataKonca} max={dzisStr}
-                  onChange={e => setDataKonca(e.target.value)} />
+                <PoleDaty value={dataKonca} max={dzisStr}
+                  onChange={setDataKonca} />
                 <p style={{ color: 'var(--text-muted)', fontSize: 11.5, margin: '6px 0 0' }}>
                   {dataKonca
                     ? 'Odhaczenia po tej dacie zostaną w historii, ale nie będą liczone do nawyku.'

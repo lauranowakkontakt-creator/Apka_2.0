@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import PoleDaty from '../PoleDaty'
 import { collection, doc, Timestamp } from 'firebase/firestore'
 import { addDoc, updateDoc } from '../../utils/zapis'
 import { db } from '../../firebase/config'
@@ -51,7 +52,7 @@ export default function FormularzNaprawy({ user, wpis, auto, ustawienia, tankowa
             </div>
             <div className="form-group">
               <label htmlFor="auto-n-data">Data</label>
-              <input id="auto-n-data" type="date" className="form-input" value={date} onChange={e => setDate(e.target.value)} />
+              <PoleDaty id="auto-n-data" wymagana value={date} onChange={setDate} />
             </div>
           </div>
           <div className="form-group">

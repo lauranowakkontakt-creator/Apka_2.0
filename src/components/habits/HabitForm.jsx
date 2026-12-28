@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import PoleDaty from '../PoleDaty'
 import { collection, doc, Timestamp, query, orderBy } from 'firebase/firestore'
 import { addDoc, updateDoc, deleteDoc } from '../../utils/zapis'
 import { onSnapshot } from '../../utils/subskrypcje'
@@ -356,7 +357,7 @@ export default function HabitForm({ user, onClose, editData }) {
           <div className="form-row">
             <div className="form-group" style={{ flex: 1 }}>
               <label>Data rozpoczęcia</label>
-              <input type="date" className="form-input" value={startDate} onChange={e => setStartDate(e.target.value)} />
+              <PoleDaty value={startDate} onChange={setStartDate} />
             </div>
             <div className="form-group" style={{ flex: 1 }}>
               <label>Data zakończenia</label>
@@ -364,7 +365,7 @@ export default function HabitForm({ user, onClose, editData }) {
                 <option value="no">Bez końca</option>
                 <option value="yes">Ustaw datę</option>
               </select>
-              {hasEnd && <input type="date" className="form-input" style={{ marginTop: 6 }} value={endDate} min={startDate} onChange={e => setEndDate(e.target.value)} />}
+              {hasEnd && <PoleDaty style={{ marginTop: 6 }} value={endDate} min={startDate} onChange={setEndDate} />}
             </div>
           </div>
 
@@ -376,9 +377,9 @@ export default function HabitForm({ user, onClose, editData }) {
           {editData && !editData.archived && habitLifecycle(editData, format(new Date(), 'yyyy-MM-dd')) !== 'ended' && (
             <div className="form-group" style={{ marginTop: 8 }}>
               <label>Ukończ z datą (ostatni dzień nawyku)</label>
-              <input type="date" className="form-input" value={dataUkonczenia}
+              <PoleDaty value={dataUkonczenia}
                 min={editData.startDate || undefined} max={format(new Date(), 'yyyy-MM-dd')}
-                onChange={e => setDataUkonczenia(e.target.value)} />
+                onChange={setDataUkonczenia} />
             </div>
           )}
 

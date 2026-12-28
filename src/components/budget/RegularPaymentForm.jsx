@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import PoleDaty from '../PoleDaty'
 import { collection, doc, Timestamp, orderBy, query, getDoc } from 'firebase/firestore'
 import { addDoc, updateDoc } from '../../utils/zapis'
 import { onSnapshot } from '../../utils/subskrypcje'
@@ -194,11 +195,11 @@ export default function RegularPaymentForm({ user, onClose, editData }) {
           <div className="form-row">
             <div className="form-group" style={{flex:1}}>
               <label>Obowiązuje od</label>
-              <input type="date" className="form-input" value={dateFrom} onChange={e => setDateFrom(e.target.value)} />
+              <PoleDaty value={dateFrom} onChange={setDateFrom} />
             </div>
             <div className="form-group" style={{flex:1}}>
               <label>Do (opcjonalnie)</label>
-              <input type="date" className="form-input" value={dateTo} onChange={e => setDateTo(e.target.value)} />
+              <PoleDaty value={dateTo} onChange={setDateTo} />
             </div>
           </div>
 

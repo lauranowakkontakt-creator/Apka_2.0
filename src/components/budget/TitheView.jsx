@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import PoleDaty from '../PoleDaty'
 import { collection, query, where, orderBy, Timestamp, doc, getDoc, increment } from 'firebase/firestore'
 import { setDoc, writeBatch } from '../../utils/zapis'
 import { onSnapshot } from '../../utils/subskrypcje'
@@ -381,7 +382,7 @@ function TithePayment({ user, accounts, due, items, onDone }) {
       </div>
       <div className="form-group">
         <label>Data</label>
-        <input type="date" className="form-input" value={date} onChange={e => setDate(e.target.value)} />
+        <PoleDaty value={date} onChange={setDate} />
       </div>
       <div className="form-group">
         <label>Opis <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>(opcjonalnie)</span></label>

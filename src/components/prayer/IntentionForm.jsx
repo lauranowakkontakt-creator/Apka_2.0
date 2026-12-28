@@ -1,4 +1,5 @@
 import { db } from '../../firebase/config'
+import PoleDaty from '../PoleDaty'
 import { collectTags, normalizeTags, parseTags, tagsToText, toggleTag } from '../../utils/prayerFilters'
 import { NOTE_MODES, checklistToText, normalizeNoteMode, parseChecklist, pruneDone } from '../../utils/prayerList'
 import { PERSON_COLORS, PRIORITY_CFG, findPrio } from '../../utils/prayerStats'
@@ -227,12 +228,12 @@ export default function IntentionForm({ user, editData, personId, onClose, allIn
         <div className="pray-dates">
           <div className="pray-date">
             <span>Od kiedy</span>
-            <input type="date" className="form-input" value={od} onChange={e => setOd(e.target.value)} />
+            <PoleDaty value={od} onChange={setOd} />
           </div>
           <div className="pray-date">
             <span>Do kiedy</span>
-            <input type="date" className="form-input" value={doKiedy} min={od || undefined}
-              onChange={e => setDoKiedy(e.target.value)} />
+            <PoleDaty value={doKiedy} min={od || undefined}
+              onChange={setDoKiedy} />
           </div>
         </div>
         <div className="pray-person-chips">

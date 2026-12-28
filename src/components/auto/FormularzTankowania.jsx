@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import PoleDaty from '../PoleDaty'
 import { collection, doc, Timestamp } from 'firebase/firestore'
 import { addDoc, updateDoc } from '../../utils/zapis'
 import { db } from '../../firebase/config'
@@ -121,7 +122,7 @@ export default function FormularzTankowania({ user, wpis, auto, ustawienia, tank
             </div>
             <div className="form-group">
               <label htmlFor="auto-data">Data</label>
-              <input id="auto-data" type="date" className="form-input" value={date} max={TODAY()} onChange={e => setDate(e.target.value)} />
+              <PoleDaty id="auto-data" wymagana value={date} max={TODAY()} onChange={setDate} />
             </div>
           </div>
           <label className="mood-switch">

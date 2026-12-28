@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import PoleDaty from '../PoleDaty'
 import { collection, doc, Timestamp } from 'firebase/firestore'
 import { addDoc, updateDoc } from '../../utils/zapis'
 import { usunZCofnieciem } from '../../utils/usunZCofnieciem'
@@ -216,11 +217,11 @@ function CycleForm({ user, okresy, onClose }) {
         <form className="form" onSubmit={zapisz}>
           <div className="form-group">
             <label htmlFor="cykl-od">Pierwszy dzień</label>
-            <input id="cykl-od" type="date" className="form-input" value={start} max={TODAY()} onChange={e => setStart(e.target.value)} />
+            <PoleDaty id="cykl-od" value={start} max={TODAY()} onChange={setStart} />
           </div>
           <div className="form-group">
             <label htmlFor="cykl-do">Ostatni dzień (można dopisać później)</label>
-            <input id="cykl-do" type="date" className="form-input" value={end} min={start} max={TODAY()} onChange={e => setEnd(e.target.value)} />
+            <PoleDaty id="cykl-do" value={end} min={start} max={TODAY()} onChange={setEnd} />
           </div>
           {blad && <div className="form-error">{blad}</div>}
           <button type="submit" className="btn-save" disabled={saving}>{saving ? 'Zapisywanie…' : 'Zapisz'}</button>

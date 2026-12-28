@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import PoleDaty from '../PoleDaty'
 import { doc, deleteField } from 'firebase/firestore'
 import { setDoc, updateDoc, writeBatch } from '../../utils/zapis'
 import { db } from '../../firebase/config'
@@ -152,16 +153,16 @@ export default function DaneAuta({ user, ustawienia, auto, terminy, tankowania, 
         <div className="auto-form-2">
           <div className="form-group">
             <label htmlFor="auto-oc">OC ważne do</label>
-            <input id="auto-oc" type="date" className="form-input" value={v.ocDo || ''} onChange={zmien('ocDo')} />
+            <PoleDaty id="auto-oc" value={v.ocDo || ''} onChange={d => ustaw('ocDo', d)} />
           </div>
           <div className="form-group">
             <label htmlFor="auto-przeglad">Przegląd ważny do</label>
-            <input id="auto-przeglad" type="date" className="form-input" value={v.przegladDo || ''} onChange={zmien('przegladDo')} />
+            <PoleDaty id="auto-przeglad" value={v.przegladDo || ''} onChange={d => ustaw('przegladDo', d)} />
           </div>
         </div>
         <div className="form-group">
           <label htmlFor="auto-ac">AC ważne do (opcjonalnie)</label>
-          <input id="auto-ac" type="date" className="form-input" value={v.acDo || ''} onChange={zmien('acDo')} />
+          <PoleDaty id="auto-ac" value={v.acDo || ''} onChange={d => ustaw('acDo', d)} />
         </div>
         <div className="form-group">
           <label htmlFor="auto-uwagi">Notatki (opcjonalnie)</label>

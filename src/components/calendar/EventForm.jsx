@@ -1,4 +1,5 @@
 import { db } from '../../firebase/config'
+import PoleDaty from '../PoleDaty'
 import { RECURRENCE } from '../../utils/calendarRecurrence'
 import { CatIcon, IconChevronDown, IconChevronRight, IconClose, IconPrayer, IconRepeat } from '../Icons'
 import PersonBubble from '../PersonBubble'
@@ -193,12 +194,12 @@ export default function EventForm({ user, editData, defaultDate, categories, cal
           <div className="form-row">
             <div className="form-group" style={{ flex: 1 }}>
               <label>Data</label>
-              <input type="date" className="form-input" value={date} onChange={e => setDate(e.target.value)} />
+              <PoleDaty value={date} onChange={setDate} />
             </div>
             <div className="form-group" style={{ flex: 1 }}>
               <label>Data końca (opcjonalnie)</label>
-              <input type="date" className="form-input" value={dateEnd}
-                onChange={e => setDateEnd(e.target.value)} min={date} />
+              <PoleDaty value={dateEnd}
+                onChange={setDateEnd} min={date} />
             </div>
           </div>
 
@@ -229,8 +230,8 @@ export default function EventForm({ user, editData, defaultDate, categories, cal
             {recurrence && (
               <div style={{ marginTop: 8 }}>
                 <label style={{ fontSize: 12 }}>Powtarzaj do (opcjonalnie)</label>
-                <input type="date" className="form-input" value={recurUntil} min={date}
-                  onChange={e => setRecurUntil(e.target.value)} />
+                <PoleDaty value={recurUntil} min={date}
+                  onChange={setRecurUntil} />
               </div>
             )}
           </div>
@@ -301,11 +302,11 @@ export default function EventForm({ user, editData, defaultDate, categories, cal
                       <div className="form-row">
                         <div className="form-group" style={{ flex: 1, margin: 0 }}>
                           <label>Od</label>
-                          <input type="date" className="form-input" value={prayerFrom} onChange={e => setPrayerFrom(e.target.value)} />
+                          <PoleDaty value={prayerFrom} onChange={setPrayerFrom} />
                         </div>
                         <div className="form-group" style={{ flex: 1, margin: 0 }}>
                           <label>Do</label>
-                          <input type="date" className="form-input" value={prayerTo} min={prayerFrom} onChange={e => setPrayerTo(e.target.value)} />
+                          <PoleDaty value={prayerTo} min={prayerFrom} onChange={setPrayerTo} />
                         </div>
                       </div>
                     )}

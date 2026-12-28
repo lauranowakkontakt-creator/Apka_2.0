@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import PoleDaty from '../PoleDaty'
 import { collection, doc, Timestamp } from 'firebase/firestore'
 import { updateDoc, writeBatch } from '../../utils/zapis'
 import { db } from '../../firebase/config'
@@ -63,7 +64,7 @@ export default function ZabiegForm({ user, wpisy, ukryte = [], startStrefy = [],
             <label htmlFor="ipl-data">Data</label>
             {/* Bez odrzucania pustej wartości: przy wpisywaniu ręcznie pole bywa chwilowo
                 puste, a odrzucenie jej sprawiało, że React cofał je do dzisiejszej daty. */}
-            <input id="ipl-data" type="date" className="form-input" value={date} max={TODAY()} onChange={e => setDate(e.target.value)} />
+            <PoleDaty id="ipl-data" value={date} max={TODAY()} onChange={setDate} />
           </div>
 
           {wpis ? (

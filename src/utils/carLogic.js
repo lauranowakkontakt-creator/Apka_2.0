@@ -36,7 +36,7 @@ export const PIERWSZE = 'auto1'
 export const NAPEDY = [
   { id: 'pb',  label: 'Benzyna',       paliwa: ['pb'] },
   { id: 'on',  label: 'Diesel',        paliwa: ['on'] },
-  { id: 'lpg', label: 'Benzyna + gaz', paliwa: ['lpg', 'pb'] },
+  { id: 'lpg', label: 'Gaz (LPG)',     paliwa: ['lpg', 'pb'] },
 ]
 
 const POLA_AUTA = ['name', 'plate', 'year', 'ocDo', 'przegladDo', 'acDo', 'notes']
