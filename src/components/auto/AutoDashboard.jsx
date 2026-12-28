@@ -1,8 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { collection, query, orderBy, doc, Timestamp } from 'firebase/firestore'
-import { addDoc, updateDoc, setDoc } from '../../utils/zapis'
-import { format, parseISO } from 'date-fns'
-import { pl } from 'date-fns/locale'
+import { collection, query, orderBy, doc } from 'firebase/firestore'
 import { onSnapshot } from '../../utils/subskrypcje'
 import { db } from '../../firebase/config'
 import { usunZCofnieciem } from '../../utils/usunZCofnieciem'
@@ -10,21 +7,25 @@ import useFallbackTimeout from '../../utils/useFallbackTimeout'
 import { bladSubskrypcji } from '../../utils/polaczenie'
 import SegTabs from '../SegTabs'
 import StatTiles from '../StatTiles'
-import { toast } from '../Toast'
-import { IconPlus, IconEdit, IconTrash, IconClose, IcCar } from '../Icons'
+import { IconPlus, IconEdit, IconTrash } from '../Icons'
+import FormularzTankowania from './FormularzTankowania'
+import FormularzNaprawy from './FormularzNaprawy'
+import DaneAuta from './DaneAuta'
+import WyborAuta from './WyborAuta'
+import { TODAY, dzien } from './wspolne'
 import {
-  PALIWA, paliwo, spalanie, spalaniePoTankowaniu, kosztNa100, cenaZaLitr, wydatkiMiesiaca,
-  ostatniLicznik, przejechane, terminyAuta, fmt1, fmtZl, fmtKm, liczba,
+  paliwo, spalanie, spalaniePoTankowaniu, kosztNa100, cenaZaLitr, wydatkiMiesiaca, kwotaRabatu,
+  ostatniLicznik, przejechane, terminyAuta, terminyWszystkich, listaAut, glowneAuto, wpisyAuta, paliwaWStatystykach,
+  fmt1, fmtZl, fmtKm, liczba,
 } from '../../utils/carLogic'
 
-// Auto: tankowania gazu i benzyny z liczeniem spalania, naprawy oraz
-// najważniejsze dane auta (OC, przegląd).
+// Auto: tankowania (benzyna, diesel, gaz) z liczeniem spalania, naprawy oraz
+// dane aut (kolor, paliwo, OC, przegląd). Aut może być kilka: na górze wybiera
+// się oglądane, a po wejściu otwiera się główne — do niego idą też nowe wpisy.
 //
 // Spalanie liczymy „od pełna do pełna”, osobno dla każdego paliwa — auto na
 // gaz pali jedno i drugie naraz. Cała matematyka siedzi w utils/carLogic.js.
 
-const TODAY = () => format(new Date(), 'yyyy-MM-dd')
-const dzien = (d) => { try { return format(parseISO(d), 'd MMM yyyy', { locale: pl }) } catch { return d || '' } }
 const ZAKLADKI = [
   { id: 'paliwo',  label: 'Paliwo' },
   { id: 'naprawy', label: 'Naprawy' },
@@ -32,11 +33,13 @@ const ZAKLADKI = [
 ]
 
 export default function AutoDashboard({ user, setHeaderExtras }) {
-  const [tankowania, setTankowania] = useState([])
-  const [naprawy, setNaprawy]       = useState([])
-  const [auto, setAuto]             = useState({})
+  const [wszystkieTankowania, setTankowania] = useState([])
+  const [wszystkieNaprawy, setNaprawy]       = useState([])
+  const [ustawienia, setUstawienia] = useState(null) // null = jeszcze nie wczytane
   const [loading, setLoading]       = useState(true)
-  useFallbackTimeout(() => setLoading(false))
+  useFallbackTimeout(() => { setLoading(false); setUstawienia(u => u || {}) })
+  const [wybrane, setWybrane]       = useState(null) // null = główne
+  const [dodawanie, setDodawanie]   = useState(false)
   const [tab, setTab]               = useState('paliwo')
   const [okno, setOkno]             = useState(null) // { typ: 'paliwo' | 'naprawa', wpis? }
 
@@ -48,7 +51,8 @@ export default function AutoDashboard({ user, setHeaderExtras }) {
       }, bladSubskrypcji('carFuel', { przyBledzie: () => setLoading(false) })),
       onSnapshot(query(collection(db, ...baza, 'carRepairs'), orderBy('date', 'desc')),
         s => setNaprawy(s.docs.map(d => ({ id: d.id, ...d.data() }))), bladSubskrypcji('carRepairs')),
-      onSnapshot(doc(db, ...baza, 'settings', 'car'), s => setAuto(s.data() || {}), bladSubskrypcji('settings/car')),
+      onSnapshot(doc(db, ...baza, 'settings', 'car'), s => setUstawienia(s.data() || {}),
+        bladSubskrypcji('settings/car', { przyBledzie: () => setUstawienia(u => u || {}) })),
     ]
     return () => subs.forEach(u => u())
   }, [user.uid])
@@ -64,15 +68,22 @@ export default function AutoDashboard({ user, setHeaderExtras }) {
 
   const dzis = TODAY()
   const miesiac = dzis.slice(0, 7)
-  const lpg = useMemo(() => spalanie(tankowania, 'lpg'), [tankowania])
-  const pb  = useMemo(() => spalanie(tankowania, 'pb'), [tankowania])
+  const auta = useMemo(() => listaAut(ustawienia), [ustawienia])
+  const glowne = glowneAuto(ustawienia)
+  const auto = auta.find(a => a.id === wybrane) || glowne
+  const tankowania = useMemo(() => wpisyAuta(wszystkieTankowania, auto.id, ustawienia), [wszystkieTankowania, auto.id, ustawienia])
+  const naprawy = useMemo(() => wpisyAuta(wszystkieNaprawy, auto.id, ustawienia), [wszystkieNaprawy, auto.id, ustawienia])
+  const spalania = useMemo(
+    () => paliwaWStatystykach(auto, tankowania).map(p => ({ ...p, ...spalanie(tankowania, p.id) })), [auto, tankowania])
   const poTankowaniu = useMemo(() => spalaniePoTankowaniu(tankowania), [tankowania])
   const koszt100 = useMemo(() => kosztNa100(tankowania), [tankowania])
   const terminy = useMemo(() => terminyAuta(auto, dzis), [auto, dzis])
-  const pilne = terminy.filter(t => t.stan === 'po' || t.stan === 'blisko')
+  const pilne = useMemo(() => terminyWszystkich(ustawienia, dzis).filter(t => t.stan === 'po' || t.stan === 'blisko'), [ustawienia, dzis])
 
-  if (loading) return <div className="list-loading">Ładowanie...</div>
+  if (loading || !ustawienia) return <div className="list-loading">Ładowanie...</div>
 
+  const wybierz = (id) => { setWybrane(id); setDodawanie(false) }
+  const rabaty = tankowania.filter(t => String(t.date || '').startsWith(miesiac)).reduce((s, t) => s + kwotaRabatu(t), 0)
   const usun = async (kolekcja, wpis, opis) => {
     await usunZCofnieciem(doc(db, 'users', user.uid, kolekcja, wpis.id), opis)
   }
@@ -82,7 +93,7 @@ export default function AutoDashboard({ user, setHeaderExtras }) {
       {pilne.length > 0 && (
         <div className="auto-alerty">
           {pilne.map(t => (
-            <button key={t.pole} type="button" className={`auto-alert ${t.stan}`} onClick={() => setTab('auto')}>
+            <button key={t.id} type="button" className={`auto-alert ${t.stan}`} onClick={() => { wybierz(t.autoId); setTab('auto') }}>
               <strong>{t.label}</strong>
               <span>{t.opis} · {dzien(t.data)}</span>
             </button>
@@ -90,21 +101,24 @@ export default function AutoDashboard({ user, setHeaderExtras }) {
         </div>
       )}
 
+      <WyborAuta auta={auta} aktywne={dodawanie ? null : auto.id} glowne={glowne.id} onChange={wybierz}
+        onDodaj={() => { setDodawanie(true); setTab('auto') }} />
+
       <StatTiles tiles={[
-        { label: 'Gaz l/100 km', value: fmt1(lpg.srednie), color: paliwo('lpg').color },
-        { label: 'Benzyna l/100 km', value: fmt1(pb.srednie), color: paliwo('pb').color },
-        { label: 'Koszt 100 km', value: koszt100 == null ? '–' : `${fmt1(koszt100)} zł` },
+        ...spalania.map(p => ({ label: `${p.id === 'lpg' ? 'Gaz' : p.label} l/100 km`, value: fmt1(p.srednie), color: p.color })),
+        ...(spalania.length < 3 ? [{ label: 'Koszt 100 km', value: koszt100 == null ? '–' : `${fmt1(koszt100)} zł` }] : []),
       ]} />
 
-      <SegTabs items={ZAKLADKI} active={tab} onChange={setTab} />
+      <SegTabs items={ZAKLADKI} active={tab} onChange={id => { setTab(id); setDodawanie(false) }} />
 
       {tab === 'paliwo' && (
         <>
           <div className="auto-podsumowanie">
             <span>W tym miesiącu <b>{fmtZl(wydatkiMiesiaca(tankowania, miesiac))}</b></span>
+            {rabaty > 0 && <span>Z rabatów <b>{fmtZl(rabaty)}</b></span>}
             {przejechane(tankowania) > 0 && <span>Przejechane <b>{fmtKm(przejechane(tankowania))}</b></span>}
           </div>
-          {(lpg.szacunkowe || pb.szacunkowe) && (
+          {spalania.some(p => p.szacunkowe) && (
             <p className="auto-wskazowka">Spalanie jest na razie szacunkowe. Dokładny wynik pojawi się po dwóch tankowaniach „do pełna” z wpisanym stanem licznika.</p>
           )}
           {tankowania.length === 0 ? (
@@ -115,7 +129,7 @@ export default function AutoDashboard({ user, setHeaderExtras }) {
           ) : (
             <div className="auto-lista">
               {tankowania.map(t => {
-                const p = paliwo(t.fuel), cena = cenaZaLitr(t), na100 = poTankowaniu[t.id]
+                const p = paliwo(t.fuel), cena = cenaZaLitr(t), rabat = kwotaRabatu(t), na100 = poTankowaniu[t.id]
                 return (
                   <div key={t.id} className="auto-row">
                     <i style={{ background: p.color }} />
@@ -124,6 +138,7 @@ export default function AutoDashboard({ user, setHeaderExtras }) {
                       <span>
                         {p.krotko} · {dzien(t.date)}
                         {cena ? ` · ${cena.toFixed(2).replace('.', ',')} zł/l` : ''}
+                        {rabat > 0 ? ` · rabat ${fmtZl(rabat)}` : ''}
                         {liczba(t.odometer) > 0 ? ` · ${fmtKm(t.odometer)}` : ''}
                         {t.full ? ' · do pełna' : ''}
                       </span>
@@ -178,244 +193,17 @@ export default function AutoDashboard({ user, setHeaderExtras }) {
       )}
 
       {tab === 'auto' && (
-        <DaneAuta user={user} auto={auto} terminy={terminy} licznik={ostatniLicznik(tankowania, naprawy)} />
+        <DaneAuta key={dodawanie ? 'nowe' : auto.id} user={user} ustawienia={ustawienia} auto={dodawanie ? null : auto}
+          terminy={terminy} tankowania={tankowania} naprawy={naprawy} onZapisane={wybierz} />
       )}
 
       {okno?.typ === 'paliwo' && (
-        <FormularzTankowania user={user} wpis={okno.wpis} tankowania={tankowania} onClose={() => setOkno(null)} />
+        <FormularzTankowania user={user} wpis={okno.wpis} auto={auto} ustawienia={ustawienia} tankowania={wszystkieTankowania} onClose={() => setOkno(null)} />
       )}
       {okno?.typ === 'naprawa' && (
-        <FormularzNaprawy user={user} wpis={okno.wpis} licznik={ostatniLicznik(tankowania, naprawy)} onClose={() => setOkno(null)} />
+        <FormularzNaprawy user={user} wpis={okno.wpis} auto={auto} ustawienia={ustawienia}
+          tankowania={wszystkieTankowania} naprawy={wszystkieNaprawy} onClose={() => setOkno(null)} />
       )}
     </div>
   )
 }
-
-// ── Tankowanie ───────────────────────────────────────────────────────────────
-function FormularzTankowania({ user, wpis, tankowania, onClose }) {
-  const ostatnie = tankowania[0]
-  const [fuel, setFuel]         = useState(wpis?.fuel || ostatnie?.fuel || 'lpg')
-  const [date, setDate]         = useState(wpis?.date || TODAY())
-  const [liters, setLiters]     = useState(wpis ? String(wpis.liters ?? '').replace('.', ',') : '')
-  const [price, setPrice]       = useState(wpis ? String(wpis.price ?? '').replace('.', ',') : '')
-  const [odometer, setOdometer] = useState(wpis?.odometer ? String(wpis.odometer) : '')
-  const [full, setFull]         = useState(wpis ? !!wpis.full : true)
-  const [note, setNote]         = useState(wpis?.note || '')
-  const [saving, setSaving]     = useState(false)
-
-  const litry = liczba(liters), kwota = liczba(price), licznik = Math.round(liczba(odometer))
-  const najwyzszy = ostatniLicznik(tankowania.filter(t => t.id !== wpis?.id), [])
-  // Podgląd: spalanie od poprzedniego pełnego baku tego paliwa, zanim zapiszesz
-  const podglad = useMemo(() => {
-    if (!full || !litry || !licznik) return null
-    const inne = tankowania.filter(t => t.id !== wpis?.id)
-    return spalaniePoTankowaniu([...inne, { id: '__nowe', date, fuel, liters: litry, odometer: licznik, full: true }]).__nowe ?? null
-  }, [tankowania, wpis, full, litry, licznik, date, fuel])
-
-  const zapisz = async (e) => {
-    e.preventDefault()
-    if (!litry) { toast.error('Wpisz, ile litrów zatankowałaś'); return }
-    setSaving(true)
-    const dane = { date, fuel, liters: litry, price: kwota, odometer: licznik || null, full, note: note.trim() }
-    try {
-      if (wpis) await updateDoc(doc(db, 'users', user.uid, 'carFuel', wpis.id), dane)
-      else await addDoc(collection(db, 'users', user.uid, 'carFuel'), { ...dane, createdAt: Timestamp.now() })
-      onClose()
-    } catch { toast.error('Nie udało się zapisać'); setSaving(false) }
-  }
-
-  return (
-    <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="modal">
-        <div className="modal-header">
-          <h3>{wpis ? 'Edycja tankowania' : 'Nowe tankowanie'}</h3>
-          <button type="button" className="modal-close" aria-label="Zamknij" onClick={onClose}><IconClose size={16} /></button>
-        </div>
-        <form className="form" onSubmit={zapisz}>
-          <SegTabs items={PALIWA.map(p => ({ id: p.id, label: p.label }))} active={fuel} onChange={setFuel} />
-          <div className="auto-form-2">
-            <div className="form-group">
-              <label htmlFor="auto-litry">Litry</label>
-              <input id="auto-litry" type="text" inputMode="decimal" className="form-input" placeholder="np. 38,5" value={liters} onChange={e => setLiters(e.target.value)} />
-            </div>
-            <div className="form-group">
-              <label htmlFor="auto-kwota">Zapłacono (zł)</label>
-              <input id="auto-kwota" type="text" inputMode="decimal" className="form-input" placeholder="np. 115,00" value={price} onChange={e => setPrice(e.target.value)} />
-            </div>
-          </div>
-          {litry > 0 && kwota > 0 && <div className="auto-form-info">Cena: <b>{(kwota / litry).toFixed(2).replace('.', ',')} zł/l</b></div>}
-          <div className="auto-form-2">
-            <div className="form-group">
-              <label htmlFor="auto-licznik">Stan licznika (km)</label>
-              <input id="auto-licznik" type="text" inputMode="numeric" className="form-input" placeholder={najwyzszy ? `ostatnio ${najwyzszy}` : 'np. 123456'} value={odometer} onChange={e => setOdometer(e.target.value)} />
-            </div>
-            <div className="form-group">
-              <label htmlFor="auto-data">Data</label>
-              <input id="auto-data" type="date" className="form-input" value={date} max={TODAY()} onChange={e => setDate(e.target.value)} />
-            </div>
-          </div>
-          <label className="mood-switch">
-            <input type="checkbox" checked={full} onChange={e => setFull(e.target.checked)} />
-            <span className="mood-switch-ui" aria-hidden="true" />
-            <span>Do pełna<small>Spalanie liczy się między dwoma pełnymi bakami</small></span>
-          </label>
-          {podglad != null && (
-            <div className="auto-form-wynik">Od ostatniego pełnego baku: <b>{fmt1(podglad)} l/100 km</b></div>
-          )}
-          {licznik > 0 && najwyzszy > 0 && licznik - najwyzszy > 1500 && (
-            <p className="auto-wskazowka uwaga">Od ostatniego wpisu wychodzi {fmtKm(licznik - najwyzszy)}. Jeśli to pomyłka w liczniku, spalanie policzy się źle.</p>
-          )}
-          {licznik > 0 && najwyzszy > 0 && licznik < najwyzszy && date >= (ostatnie?.date || '') && (
-            <p className="auto-wskazowka uwaga">Licznik jest niższy niż ostatnio ({fmtKm(najwyzszy)}) — sprawdź, czy dobrze wpisany.</p>
-          )}
-          {!licznik && <p className="auto-wskazowka">Bez stanu licznika tankowanie policzy się tylko do wydatków, nie do spalania.</p>}
-          <div className="form-group">
-            <label htmlFor="auto-notatka">Notatka (opcjonalnie)</label>
-            <input id="auto-notatka" type="text" className="form-input" maxLength={120} placeholder="np. stacja, trasa" value={note} onChange={e => setNote(e.target.value)} />
-          </div>
-          <button type="submit" className="btn-save" disabled={saving}>{saving ? 'Zapisywanie…' : 'Zapisz'}</button>
-        </form>
-      </div>
-    </div>
-  )
-}
-
-// ── Naprawa / serwis ─────────────────────────────────────────────────────────
-function FormularzNaprawy({ user, wpis, licznik, onClose }) {
-  const [title, setTitle]       = useState(wpis?.title || '')
-  const [date, setDate]         = useState(wpis?.date || TODAY())
-  const [cost, setCost]         = useState(wpis?.cost ? String(wpis.cost).replace('.', ',') : '')
-  const [odometer, setOdometer] = useState(wpis?.odometer ? String(wpis.odometer) : '')
-  const [note, setNote]         = useState(wpis?.note || '')
-  const [saving, setSaving]     = useState(false)
-
-  const zapisz = async (e) => {
-    e.preventDefault()
-    if (!title.trim()) { toast.error('Wpisz, co było robione'); return }
-    setSaving(true)
-    const dane = { title: title.trim(), date, cost: liczba(cost), odometer: Math.round(liczba(odometer)) || null, note: note.trim() }
-    try {
-      if (wpis) await updateDoc(doc(db, 'users', user.uid, 'carRepairs', wpis.id), dane)
-      else await addDoc(collection(db, 'users', user.uid, 'carRepairs'), { ...dane, createdAt: Timestamp.now() })
-      onClose()
-    } catch { toast.error('Nie udało się zapisać'); setSaving(false) }
-  }
-
-  return (
-    <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="modal">
-        <div className="modal-header">
-          <h3>{wpis ? 'Edycja naprawy' : 'Nowa naprawa lub serwis'}</h3>
-          <button type="button" className="modal-close" aria-label="Zamknij" onClick={onClose}><IconClose size={16} /></button>
-        </div>
-        <form className="form" onSubmit={zapisz}>
-          <div className="form-group">
-            <label htmlFor="auto-n-tytul">Co było robione</label>
-            <input id="auto-n-tytul" type="text" className="form-input" maxLength={100} placeholder="np. Wymiana oleju i filtrów" value={title} onChange={e => setTitle(e.target.value)} />
-          </div>
-          <div className="auto-form-2">
-            <div className="form-group">
-              <label htmlFor="auto-n-koszt">Koszt (zł)</label>
-              <input id="auto-n-koszt" type="text" inputMode="decimal" className="form-input" placeholder="np. 350" value={cost} onChange={e => setCost(e.target.value)} />
-            </div>
-            <div className="form-group">
-              <label htmlFor="auto-n-data">Data</label>
-              <input id="auto-n-data" type="date" className="form-input" value={date} onChange={e => setDate(e.target.value)} />
-            </div>
-          </div>
-          <div className="form-group">
-            <label htmlFor="auto-n-licznik">Stan licznika (km, opcjonalnie)</label>
-            <input id="auto-n-licznik" type="text" inputMode="numeric" className="form-input" placeholder={licznik ? `ostatnio ${licznik}` : 'np. 123456'} value={odometer} onChange={e => setOdometer(e.target.value)} />
-          </div>
-          <div className="form-group">
-            <label htmlFor="auto-n-notatka">Notatka (opcjonalnie)</label>
-            <textarea id="auto-n-notatka" className="form-input" rows={3} maxLength={500} placeholder="Warsztat, części, co sprawdzić następnym razem…" value={note} onChange={e => setNote(e.target.value)} style={{ resize: 'vertical' }} />
-          </div>
-          <button type="submit" className="btn-save" disabled={saving}>{saving ? 'Zapisywanie…' : 'Zapisz'}</button>
-        </form>
-      </div>
-    </div>
-  )
-}
-
-// ── Dane auta i terminy ──────────────────────────────────────────────────────
-function DaneAuta({ user, auto, terminy, licznik }) {
-  const [f, setF] = useState(null) // null = pokazujemy zapisane; obiekt = edycja
-  const [saving, setSaving] = useState(false)
-  const v = f || auto
-  const zmien = (pole) => (e) => setF({ ...v, [pole]: e.target.value })
-
-  const zapisz = async (e) => {
-    e.preventDefault()
-    setSaving(true)
-    try {
-      await setDoc(doc(db, 'users', user.uid, 'settings', 'car'), {
-        name: (v.name || '').trim(), plate: (v.plate || '').trim().toUpperCase(), year: (v.year || '').trim(),
-        ocDo: v.ocDo || '', przegladDo: v.przegladDo || '', acDo: v.acDo || '', notes: (v.notes || '').trim(),
-      }, { merge: true })
-      setF(null)
-      toast.success('Dane auta zapisane')
-    } catch { toast.error('Nie udało się zapisać') }
-    setSaving(false)
-  }
-
-  return (
-    <>
-      <div className="card auto-karta">
-        <div className="auto-karta-glowa">
-          <span className="auto-karta-ikona"><IcCar size={20} /></span>
-          <div>
-            <strong>{auto.name || 'Moje auto'}</strong>
-            <span>{[auto.plate, auto.year, licznik ? fmtKm(licznik) : ''].filter(Boolean).join(' · ') || 'Uzupełnij dane poniżej'}</span>
-          </div>
-        </div>
-        <div className="auto-terminy">
-          {terminy.map(t => (
-            <div key={t.pole} className={`auto-termin ${t.stan}`}>
-              <span>{t.label}</span>
-              <strong>{t.stan === 'brak' ? '–' : dzien(t.data)}</strong>
-              <em>{t.opis}</em>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <form className="form card auto-dane" onSubmit={zapisz}>
-        <div className="form-group">
-          <label htmlFor="auto-nazwa">Auto</label>
-          <input id="auto-nazwa" type="text" className="form-input" maxLength={60} placeholder="np. Opel Astra 1.6 LPG" value={v.name || ''} onChange={zmien('name')} />
-        </div>
-        <div className="auto-form-2">
-          <div className="form-group">
-            <label htmlFor="auto-rej">Nr rejestracyjny</label>
-            <input id="auto-rej" type="text" className="form-input" maxLength={12} placeholder="np. WA 12345" value={v.plate || ''} onChange={zmien('plate')} />
-          </div>
-          <div className="form-group">
-            <label htmlFor="auto-rok">Rocznik</label>
-            <input id="auto-rok" type="text" inputMode="numeric" className="form-input" maxLength={4} placeholder="np. 2014" value={v.year || ''} onChange={zmien('year')} />
-          </div>
-        </div>
-        <div className="auto-form-2">
-          <div className="form-group">
-            <label htmlFor="auto-oc">OC ważne do</label>
-            <input id="auto-oc" type="date" className="form-input" value={v.ocDo || ''} onChange={zmien('ocDo')} />
-          </div>
-          <div className="form-group">
-            <label htmlFor="auto-przeglad">Przegląd ważny do</label>
-            <input id="auto-przeglad" type="date" className="form-input" value={v.przegladDo || ''} onChange={zmien('przegladDo')} />
-          </div>
-        </div>
-        <div className="form-group">
-          <label htmlFor="auto-ac">AC ważne do (opcjonalnie)</label>
-          <input id="auto-ac" type="date" className="form-input" value={v.acDo || ''} onChange={zmien('acDo')} />
-        </div>
-        <div className="form-group">
-          <label htmlFor="auto-uwagi">Notatki (opcjonalnie)</label>
-          <textarea id="auto-uwagi" className="form-input" rows={3} maxLength={800} placeholder="Ubezpieczyciel i nr polisy, rozmiar opon, olej…" value={v.notes || ''} onChange={zmien('notes')} style={{ resize: 'vertical' }} />
-        </div>
-        <button type="submit" className="btn-save" disabled={saving || !f}>{saving ? 'Zapisywanie…' : f ? 'Zapisz dane auta' : 'Zapisane'}</button>
-      </form>
-    </>
-  )
-}
-

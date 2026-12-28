@@ -1,5 +1,5 @@
 import { addDays, format, parseISO, startOfDay } from 'date-fns'
-import { POLA_TERMINOW } from './carLogic.js'
+import { terminyWszystkich } from './carLogic.js'
 import { dueDayInMonth, isPaymentOn } from './paymentLogic.js'
 
 // Plik .ics: terminy z apki z alarmami, do wgrania w kalendarz telefonu.
@@ -93,8 +93,8 @@ export function zbudujIcs({ events = [], todos = [], payments = [], auto = {} },
       rrule: regula(freq, wzorzec, p.dateTo), alarm: ALARM.rano,
     }]
   })
-  const auta = POLA_TERMINOW.filter(t => auto[t.pole] >= dzisTekst).map(t => ({
-    uid: `auto-${t.pole}`, tytul: `Auto: ${t.label}`, dzien: auto[t.pole], alarm: ALARM.tydzienPrzed,
+  const auta = terminyWszystkich(auto, dzisTekst).filter(t => t.data >= dzisTekst).map(t => ({
+    uid: t.id, tytul: `Auto: ${t.label}`, dzien: t.data, alarm: ALARM.tydzienPrzed,
   }))
 
   const wpisy = [...wydarzenia, ...zadania, ...platnosci, ...auta]

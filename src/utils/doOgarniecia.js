@@ -1,5 +1,5 @@
 import { differenceInCalendarDays, format, parseISO } from 'date-fns'
-import { terminyAuta } from './carLogic.js'
+import { terminyWszystkich } from './carLogic.js'
 import { stanKopii } from './kopiaZapasowa.js'
 import { dni } from './odmiana.js'
 import { naleznePeriods } from './paymentLogic.js'
@@ -33,9 +33,9 @@ export function doOgarniecia({ todos = [], payments = [], auto = {}, ostatniaKop
         opis: `nieodhaczona płatność, termin ${ileTemu(format(n.date, 'yyyy-MM-dd'), dzis)}`,
       })))
 
-  const auta = terminyAuta(auto, dzis)
+  const auta = terminyWszystkich(auto, dzis)
     .filter(t => t.stan === 'po' || t.stan === 'blisko')
-    .map(t => ({ id: `auto-${t.pole}`, modul: 'auto', etykieta: t.label, opis: t.opis, pilne: t.stan === 'po' }))
+    .map(t => ({ id: t.id, modul: 'auto', etykieta: t.label, opis: t.opis, pilne: t.stan === 'po' }))
 
   const kopia = ostatniaKopia === undefined ? null : stanKopii(ostatniaKopia, dzis)
   const kopie = kopia?.potrzebna

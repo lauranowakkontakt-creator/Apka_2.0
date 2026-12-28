@@ -3910,6 +3910,24 @@ textarea:focus-visible, a:focus-visible, summary:focus-visible,
 .auto-termin.po em { color: #F0625F; }
 .auto-dane { padding: 16px; }
 .auto-wskazowka.uwaga { color: var(--warn); }
+.auto-wybor { display: flex; flex-wrap: wrap; gap: 8px; }
+.auto-chip { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 44px; padding: 6px 14px 6px 10px; border-radius: var(--r); cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 600;
+  background: var(--surface); border: 1.5px solid var(--border); color: var(--text-sub); transition: background-color .15s, border-color .15s, color .15s; }
+.auto-chip.on { color: var(--text); border-color: var(--auto-kolor, var(--accent)); background: color-mix(in oklab, var(--auto-kolor, var(--accent)) 14%, var(--surface)); }
+.auto-chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.auto-chip > svg { flex-shrink: 0; }
+.auto-chip.dodaj { border-style: dashed; font-weight: 500; }
+.auto-sylwetka { display: block; color: var(--accent); }
+.auto-karta-glowa .auto-sylwetka { flex-shrink: 0; }
+.auto-glowne { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.auto-nadwozia { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.auto-nadwozie { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; border-radius: var(--r-sm); cursor: pointer; font-family: inherit; font-size: 10.5px; color: var(--text-sub);
+  background: var(--surface2); border: 1.5px solid var(--border); }
+.auto-nadwozie svg { width: 44px; max-width: 100%; height: auto; }
+.auto-nadwozie.on { border-color: var(--accent); color: var(--text); }
+.auto-kolory { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 8px; }
+.auto-kolor { aspect-ratio: 1; min-width: 0; padding: 0; border: 1px solid var(--border-strong); border-radius: 50%; cursor: pointer; }
+.auto-kolor.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
 
 /* ===== WSPOMNIK — co Bóg zrobił ===== */
 .wsp-add { width: 100%; justify-content: center; display: inline-flex; align-items: center; gap: 8px; }
