@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { IconCalendar } from './Icons'
+import { toast } from './Toast'
 import { naTekst, zTekstu, zKropkami } from '../utils/dataTekst'
 
 // Wspólne pole daty: cyfry wpisuje się z klawiatury (kropki dochodzą same),
@@ -46,6 +47,20 @@ export default function PoleDaty({ id, value, onChange, min, max, wymagana = fal
     const iso = przyjmij(tekst, { krotkiRok: true })
     if (iso) setTekst(naTekst(iso))
   }
+  // Próba zapisu z błędną datą. Telefony potrafią nie pokazać dymku przeglądarki
+  // i zapis wyglądał na zepsuty, więc mówimy to sami. „15.03.27” dopełniamy
+  // i zapisujemy od razu, bo dotknięcie przycisku na iOS nie zabiera fokusu z pola.
+  const niepoprawna = (e) => {
+    e.preventDefault()
+    const { form } = e.currentTarget
+    if (zTekstu(tekst, { krotkiRok: true }) && !zTekstu(tekst)) {
+      wyjdz()
+      if (!sprawdz(zTekstu(tekst, { krotkiRok: true }))) { setTimeout(() => form?.requestSubmit?.(), 50); return }
+    }
+    setDotkniete(true)
+    toast.error(`Data: ${blad}`)
+    e.currentTarget.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }
   // Pierwsze dotknięcie zaznacza całą datę: nową pisze się od razu, bez
   // kasowania. Drugie stawia kursor zwyczajnie, np. żeby poprawić sam rok.
   // Klik, a nie fokus, bo okna same ustawiają fokus na pierwszym polu.
@@ -55,7 +70,7 @@ export default function PoleDaty({ id, value, onChange, min, max, wymagana = fal
   return (
     <div className="pole-daty" style={style}>
       <input {...reszta} ref={pole} id={id} type="text" inputMode="numeric" autoComplete="off" className="form-input" placeholder="dd.mm.rrrr"
-        maxLength={10} value={tekst} aria-invalid={dotkniete && !!blad} onChange={pisz} onBlur={wyjdz} onClick={zaznacz} />
+        maxLength={10} value={tekst} aria-invalid={dotkniete && !!blad} onChange={pisz} onBlur={wyjdz} onClick={zaznacz} onInvalid={niepoprawna} />
       <span className="pole-daty-kalendarz">
         <IconCalendar size={17} />
         <input type="date" tabIndex={-1} aria-label="Wybierz z kalendarza" value={wartosc} min={min || undefined} max={max || undefined}

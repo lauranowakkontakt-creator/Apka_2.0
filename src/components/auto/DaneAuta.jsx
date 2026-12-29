@@ -30,10 +30,11 @@ export default function DaneAuta({ user, ustawienia, auto, terminy, tankowania, 
     e.preventDefault()
     if (!auto && !(v.name || '').trim()) { toast.error('Wpisz nazwę auta'); return }
     setSaving(true)
+    const tekst = (pole) => String(v[pole] || '').trim()
     const id = auto?.id || `a${Date.now().toString(36)}`
     const dane = {
-      name: (v.name || '').trim(), plate: (v.plate || '').trim().toUpperCase(), year: (v.year || '').trim(),
-      ocDo: v.ocDo || '', przegladDo: v.przegladDo || '', acDo: v.acDo || '', notes: (v.notes || '').trim(),
+      name: tekst('name'), plate: tekst('plate').toUpperCase(), year: tekst('year'),
+      ocDo: v.ocDo || '', przegladDo: v.przegladDo || '', acDo: v.acDo || '', notes: tekst('notes'),
       kolor: v.kolor || '', nadwozie: v.nadwozie || '', naped: v.naped || '', domyslne: v.naped ? domyslnePaliwo(v) : '',
       dodano: auto ? auto.dodano || 0 : Date.now(),
     }
@@ -168,7 +169,7 @@ export default function DaneAuta({ user, ustawienia, auto, terminy, tankowania, 
           <label htmlFor="auto-uwagi">Notatki (opcjonalnie)</label>
           <textarea id="auto-uwagi" className="form-input" rows={3} maxLength={800} placeholder="Ubezpieczyciel i nr polisy, rozmiar opon, olej…" value={v.notes || ''} onChange={zmien('notes')} style={{ resize: 'vertical' }} />
         </div>
-        <button type="submit" className="btn-save" disabled={saving || !f}>{saving ? 'Zapisywanie…' : !auto ? 'Dodaj auto' : f ? 'Zapisz dane auta' : 'Zapisane'}</button>
+        <button type="submit" className="btn-save" disabled={saving}>{saving ? 'Zapisywanie…' : auto ? 'Zapisz dane auta' : 'Dodaj auto'}</button>
         {auto && auta.length > 1 && (
           <button type="button" className="btn-add-account auto-glowne" disabled={saving} onClick={usun}><IconTrash size={14} /> Usuń to auto</button>
         )}

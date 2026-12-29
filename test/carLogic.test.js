@@ -167,3 +167,22 @@ test('rabat: na litrze, od całości i procentowy', () => {
   assert.equal(L.doZaplaty({ ...t, discount: 999, discountType: 'kwota' }), 0)
   assert.equal(L.doZaplaty({ liters: 40, discount: 1 }), null)
 })
+
+test('statystyki: kilometry rozkładają się na dni, a rok sumuje koszty', () => {
+  const t = [
+    { id: 'a', date: '2025-12-22', fuel: 'pb', liters: 40, price: 240, odometer: 1000, full: true },
+    { id: 'b', date: '2026-01-11', fuel: 'pb', liters: 30, price: 180, odometer: 1400, full: true, discount: 10, discountType: 'kwota' },
+    { id: 'c', date: '2026-01-21', fuel: 'pb', liters: 12, price: 78, odometer: 1600, full: true },
+    { id: 'd', date: '', fuel: 'pb', liters: 5, price: 30, odometer: 1700, full: false },
+  ]
+  const dni = L.kilometryDni(t, [{ date: '2026-01-15', odometer: 900 }])
+  blisko(dni.reduce((s, d) => s + d.wartosc, 0), 600)
+  assert.equal(dni[0].klucz, '2025-12-23')
+  const r = L.rokAuta(t, [{ date: '2026-02-01', cost: 100 }], 2026)
+  assert.deepEqual([r.paliwo, r.naprawy, r.razem, r.rabaty, r.tankowan], [258, 100, 358, 10, 2])
+  assert.equal(r.km, 420, '11 z 20 dni stycznia po 20 km i 200 km')
+  assert.deepEqual(L.spalanieWCzasie(t, 'pb').map(x => [x.id, x.v]), [['b', 7.5], ['c', 6]])
+  assert.deepEqual(L.cenyWCzasie(t, 'pb').map(x => x.v), [6, 6, 6.5])
+  assert.deepEqual(L.kilometryDni([], []), [])
+  assert.equal(L.rokAuta([], [], 2026).zaKm, null)
+})
