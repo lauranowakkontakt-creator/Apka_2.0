@@ -1,8 +1,10 @@
 // Auto — czysta logika do testów: spalanie, koszty, terminy.
 //
-// Tankowanie: { date: 'yyyy-MM-dd', fuel: 'lpg' | 'pb', liters, price (zł za
-//               całość), odometer (km, może być null), full: bool }
-// Naprawa:    { date, title, cost, odometer }
+// Tankowanie: { date: 'yyyy-MM-dd', fuel: 'lpg' | 'pb' | 'on', liters, price
+//               (zł za całość, już PO rabacie), odometer (km, może być null),
+//               full: bool, carId, listPrice (cena z dystrybutora zł/l albo
+//               null), discount (albo null), discountType }
+// Naprawa:    { date, title, cost, odometer, carId }
 //
 // Auto na gaz jeździ na dwóch paliwach naraz (gaz + trochę benzyny na rozruch),
 // więc każde paliwo liczymy osobno, ale na ten sam dystans: „9,8 l gazu
@@ -11,6 +13,7 @@
 export const PALIWA = [
   { id: 'lpg', label: 'Gaz (LPG)', krotko: 'LPG', color: '#5BB6D9' },
   { id: 'pb',  label: 'Benzyna',   krotko: 'Pb',  color: '#E0B15A' },
+  { id: 'on',  label: 'Diesel',    krotko: 'ON',  color: '#8FB56A' },
 ]
 export const paliwo = (id) => PALIWA.find(p => p.id === id) || PALIWA[0]
 
@@ -21,6 +24,97 @@ const liczba = (v) => {
 const zLicznikiem = (t) => liczba(t?.odometer) > 0
 // Kolejność jazdy: po liczniku, a przy tym samym liczniku — po dacie.
 const poLiczniku = (a, b) => liczba(a.odometer) - liczba(b.odometer) || String(a.date).localeCompare(String(b.date))
+
+// ── Auta ─────────────────────────────────────────────────────────────────────
+// Wszystkie auta siedzą w jednym dokumencie settings/car:
+//   { auta: { [id]: { name, kolor, nadwozie, naped, domyslne, … } }, glowne: id }
+// Mapa, a nie tablica — zapis z `merge` rusza wtedy tylko zmienione auto.
+// Dawniej było jedno auto z polami wprost w dokumencie. Taki dokument czytamy
+// jako auto PIERWSZE i do niego należą też wpisy bez `carId`.
+export const PIERWSZE = 'auto1'
+
+export const NAPEDY = [
+  { id: 'pb',  label: 'Benzyna',       paliwa: ['pb'] },
+  { id: 'on',  label: 'Diesel',        paliwa: ['on'] },
+  { id: 'lpg', label: 'Gaz (LPG)',     paliwa: ['lpg', 'pb'] },
+]
+
+const POLA_AUTA = ['name', 'plate', 'year', 'ocDo', 'przegladDo', 'acDo', 'notes']
+const dawneAuto = (u) => Object.fromEntries(POLA_AUTA.filter(p => u?.[p]).map(p => [p, u[p]]))
+const maAuta = (u) => Object.keys(u?.auta || {}).length > 0
+
+/** Auta w kolejności dodania; zawsze co najmniej jedno. */
+export function listaAut(ustawienia) {
+  if (!maAuta(ustawienia)) return [{ id: PIERWSZE, ...dawneAuto(ustawienia) }]
+  return Object.entries(ustawienia.auta)
+    .map(([id, a]) => ({ ...a, id }))
+    .sort((a, b) => (a.dodano || 0) - (b.dodano || 0) || a.id.localeCompare(b.id))
+}
+export const nazwaAuta = (a) => a?.name || 'Moje auto'
+
+/** Auto główne: wybrane przez użytkownika, a bez wyboru pierwsze z listy. */
+export function glowneAuto(ustawienia) {
+  const auta = listaAut(ustawienia)
+  return auta.find(a => a.id === ustawienia?.glowne) || auta[0]
+}
+
+/** Do zapisu z `merge`: zmienione auto, a przy pierwszym zapisie także dawne. */
+export function zapisAuta(ustawienia, id, dane) {
+  const dawne = maAuta(ustawienia) || id === PIERWSZE ? {} : { [PIERWSZE]: { ...dawneAuto(ustawienia), dodano: 0 } }
+  return { auta: { ...dawne, [id]: dane } }
+}
+
+/** Wpisy (tankowania albo naprawy) jednego auta. Bezpańskie idą do głównego. */
+export function wpisyAuta(wpisy, autoId, ustawienia) {
+  const idAut = new Set(listaAut(ustawienia).map(a => a.id))
+  const glowne = glowneAuto(ustawienia).id
+  return (wpisy || []).filter(w => {
+    const id = w.carId || PIERWSZE
+    return (idAut.has(id) ? id : glowne) === autoId
+  })
+}
+
+/** Paliwa, które można wlać do auta. Bez ustawionego napędu — wszystkie. */
+export function paliwaAuta(auto) {
+  const naped = NAPEDY.find(n => n.id === auto?.naped)
+  return naped ? naped.paliwa : PALIWA.map(p => p.id)
+}
+
+/** Paliwo zaznaczone na start w nowym tankowaniu. */
+export function domyslnePaliwo(auto, ostatnie) {
+  const mozliwe = paliwaAuta(auto)
+  return [auto?.domyslne, ostatnie].find(p => mozliwe.includes(p)) || (auto?.naped ? mozliwe[0] : 'pb')
+}
+
+/** Paliwa do pokazania w statystykach: z napędu i z tego, co już wlano. */
+export function paliwaWStatystykach(auto, tankowania) {
+  const uzyte = new Set((tankowania || []).map(t => t.fuel))
+  if (auto?.naped) paliwaAuta(auto).forEach(p => uzyte.add(p))
+  return PALIWA.filter(p => !uzyte.size || uzyte.has(p.id))
+}
+
+// ── Rabat ────────────────────────────────────────────────────────────────────
+export const RABATY = [
+  { id: 'litr',    label: 'zł na litrze' },
+  { id: 'kwota',   label: 'zł razem' },
+  { id: 'procent', label: '%' },
+]
+const grosze = (n) => Math.round((n + Number.EPSILON) * 100) / 100
+
+/** Ile złotych dał rabat (0, gdy go nie było albo nie da się policzyć). */
+export function kwotaRabatu(t) {
+  const r = liczba(t?.discount), l = liczba(t?.liters)
+  if (r <= 0) return 0
+  if (t.discountType === 'kwota') return grosze(r)
+  if (t.discountType === 'procent') return grosze(liczba(t.listPrice) * l * r / 100)
+  return grosze(r * l)
+}
+
+/** Do zapłaty z ceny na dystrybutorze i rabatu; null bez litrów lub ceny. */
+export function doZaplaty(t) {
+  const l = liczba(t?.liters), c = liczba(t?.listPrice)
+  return l > 0 && c > 0 ? Math.max(0, grosze(grosze(l * c) - kwotaRabatu(t))) : null
+}
 
 /** Cena za litr tankowania (zł/l) albo null, gdy brakuje danych. */
 export function cenaZaLitr(t) {
@@ -73,7 +167,7 @@ export function spalaniePoTankowaniu(tankowania) {
 }
 
 /**
- * Koszt paliwa na 100 km (oba paliwa razem). Tankowania przy najniższym
+ * Koszt paliwa na 100 km (wszystkie paliwa razem). Tankowania przy najniższym
  * stanie licznika tylko wyznaczają punkt startu, więc ich kosztu nie liczymy.
  */
 export function kosztNa100(tankowania) {
@@ -124,11 +218,22 @@ export const POLA_TERMINOW = [
   { pole: 'przegladDo', label: 'Przegląd' },
   { pole: 'acDo',       label: 'AC' },
 ]
+const WAGA = { po: 0, blisko: 1, ok: 2, brak: 3 }
+const najpilniejsze = (a, b) => WAGA[a.stan] - WAGA[b.stan] || (a.dni ?? 0) - (b.dni ?? 0)
 export function terminyAuta(ustawienia, dzis) {
-  const waga = { po: 0, blisko: 1, ok: 2, brak: 3 }
   return POLA_TERMINOW
     .map(p => ({ ...p, data: ustawienia?.[p.pole] || '', ...terminInfo(ustawienia?.[p.pole], dzis) }))
-    .sort((a, b) => waga[a.stan] - waga[b.stan] || (a.dni ?? 0) - (b.dni ?? 0))
+    .sort(najpilniejsze)
+}
+
+/** Terminy wszystkich aut; przy kilku autach etykieta mówi, którego dotyczą. */
+export function terminyWszystkich(ustawienia, dzis) {
+  const auta = listaAut(ustawienia)
+  return auta.flatMap(a => terminyAuta(a, dzis).map(t => ({
+    ...t, autoId: a.id,
+    id: a.id === PIERWSZE ? `auto-${t.pole}` : `auto-${a.id}-${t.pole}`,
+    label: auta.length > 1 ? `${t.label} (${nazwaAuta(a)})` : t.label,
+  }))).sort(najpilniejsze)
 }
 
 /** „9,8” — liczba z jednym miejscem po przecinku, po polsku. */

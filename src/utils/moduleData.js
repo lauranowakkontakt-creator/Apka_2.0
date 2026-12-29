@@ -26,7 +26,7 @@ export const MODULE_DATA = {
   gratitude: { label: 'Wdzięcznik', what: 'wpisy wdzięczności', collections: ['gratitude'], docs: [] },
   wspomnik: { label: 'Wspomnik', what: 'zapisane wspomnienia o tym, co Bóg zrobił', collections: ['remembrances'], docs: [] },
   auto: {
-    label: 'Auto', what: 'tankowania, naprawy oraz dane auta z terminami OC i przeglądu',
+    label: 'Auto', what: 'tankowania, naprawy oraz wszystkie auta z terminami OC i przeglądu',
     collections: ['carFuel', 'carRepairs'], docs: [['settings', 'car']],
   },
   ipl: { label: 'IPL', what: 'zabiegi depilatorem IPL (daty, owłosienie, szybkość odrastania) i wybór śledzonych stref', collections: ['iplZabiegi'], docs: [['settings', 'ipl']] },

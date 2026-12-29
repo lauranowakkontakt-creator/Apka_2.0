@@ -120,3 +120,50 @@ test('fmt1: jedno miejsce po przecinku, brak danych jako kreska', () => {
   assert.equal(fmt1(9.84), '9,8')
   assert.equal(fmt1(null), '–')
 })
+
+const L = await import('../src/utils/carLogic.js')
+
+test('dawne pojedyncze auto: czytane bez zmian, wpisy bez carId należą do niego', () => {
+  const dawne = { name: 'Astra', ocDo: '2027-01-01' }
+  assert.deepEqual(L.listaAut(dawne), [{ id: L.PIERWSZE, name: 'Astra', ocDo: '2027-01-01' }])
+  assert.equal(L.listaAut(null).length, 1)
+  assert.equal(L.wpisyAuta(T, L.PIERWSZE, dawne).length, T.length)
+  // dodanie drugiego auta przenosi dawne do nowego układu, zamiast je zgubić
+  const po = { ...dawne, ...L.zapisAuta(dawne, 'b', { name: 'Skoda', dodano: 5 }) }
+  assert.deepEqual(L.listaAut(po).map(a => a.name), ['Astra', 'Skoda'])
+  assert.equal(L.glowneAuto(po).id, L.PIERWSZE)
+  assert.equal(L.wpisyAuta(T, L.PIERWSZE, po).length, T.length)
+  assert.deepEqual(Object.keys(L.zapisAuta(po, 'b', {}).auta), ['b'], 'kolejny zapis rusza tylko jedno auto')
+})
+
+test('kilka aut: główne z wyboru, wpisy rozdzielone, bezpańskie nie giną', () => {
+  const u = { glowne: 'b', auta: { a: { name: 'A', dodano: 1 }, b: { name: 'B', dodano: 2, ocDo: '2026-11-20' } } }
+  assert.equal(L.glowneAuto(u).id, 'b')
+  assert.equal(L.glowneAuto({ ...u, glowne: 'nie ma' }).id, 'a')
+  const wpisy = [{ id: 1, carId: 'a' }, { id: 2, carId: 'b' }, { id: 3 }, { id: 4, carId: 'usunięte' }]
+  assert.deepEqual(L.wpisyAuta(wpisy, 'a', u).map(w => w.id), [1])
+  assert.deepEqual(L.wpisyAuta(wpisy, 'b', u).map(w => w.id), [2, 3, 4])
+  const t = L.terminyWszystkich(u, '2026-11-13')[0]
+  assert.deepEqual([t.id, t.label, t.autoId], ['auto-b-ocDo', 'OC (B)', 'b'])
+})
+
+test('paliwo: z napędu auta wynika, o co pytać i co zaznaczyć', () => {
+  assert.deepEqual(L.paliwaAuta({ naped: 'on' }), ['on'])
+  assert.equal(L.domyslnePaliwo({ naped: 'on', domyslne: 'pb' }), 'on')
+  assert.equal(L.domyslnePaliwo({ naped: 'lpg', domyslne: 'pb' }, 'lpg'), 'pb')
+  assert.equal(L.domyslnePaliwo({}, 'lpg'), 'lpg')
+  assert.equal(L.domyslnePaliwo({}), 'pb')
+  assert.deepEqual(L.paliwaWStatystykach({ naped: 'on' }, [{ fuel: 'pb' }]).map(p => p.id), ['pb', 'on'])
+  assert.equal(L.paliwaWStatystykach({}, []).length, 3)
+})
+
+test('rabat: na litrze, od całości i procentowy', () => {
+  const t = { liters: 40, listPrice: 6.5, discount: 0.3, discountType: 'litr' }
+  assert.equal(L.doZaplaty(t), 248)
+  assert.equal(L.kwotaRabatu(t), 12)
+  assert.equal(L.doZaplaty({ ...t, discount: 20, discountType: 'kwota' }), 240)
+  assert.equal(L.doZaplaty({ ...t, discount: 5, discountType: 'procent' }), 247)
+  assert.equal(L.doZaplaty({ ...t, discount: null }), 260)
+  assert.equal(L.doZaplaty({ ...t, discount: 999, discountType: 'kwota' }), 0)
+  assert.equal(L.doZaplaty({ liters: 40, discount: 1 }), null)
+})

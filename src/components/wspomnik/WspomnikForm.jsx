@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import PoleDaty from '../PoleDaty'
 import { collection, doc, Timestamp } from 'firebase/firestore'
 import { addDoc, updateDoc } from '../../utils/zapis'
 import { db } from '../../firebase/config'
@@ -72,7 +73,7 @@ export default function WspomnikForm({ user, editData, prefill, onClose, onSaved
 
           <div className="form-group" style={{ margin: 0 }}>
             <label>Kiedy</label>
-            <input type="date" className="form-input" value={date} onChange={e => setDate(e.target.value)} />
+            <PoleDaty value={date} onChange={setDate} />
           </div>
 
           <div className="form-group" style={{ margin: 0 }}>

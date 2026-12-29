@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import PoleDaty from '../PoleDaty'
 import { collection, doc, Timestamp } from 'firebase/firestore'
 import { addDoc } from '../../utils/zapis'
 import { usunZCofnieciem } from '../../utils/usunZCofnieciem'
@@ -175,7 +176,7 @@ function SleepForm({ user, dane, onClose, onSaved }) {
           <SegTabs items={[{ id: 'night', label: 'Noc' }, { id: 'nap', label: 'Drzemka' }]} active={type} onChange={setType} />
           <div className="form-group">
             <label htmlFor="sen-data">{type === 'nap' ? 'Dzień' : 'Dzień pobudki'}</label>
-            <input id="sen-data" type="date" className="form-input" value={date} max={TODAY()} onChange={e => setDate(e.target.value)} />
+            <PoleDaty id="sen-data" value={date} max={TODAY()} onChange={setDate} />
           </div>
           <div className="form-row">
             <div className="form-group" style={{ flex: 1 }}>

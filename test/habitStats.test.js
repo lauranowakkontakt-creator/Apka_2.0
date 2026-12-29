@@ -352,3 +352,11 @@ test('habitYearMonths: miesiac bez wymagan to brak danych, nie zero', () => {
   assert.equal(m[0].pct, null, 'styczen przed startem')
   assert.equal(m[2].pct, 0, 'marzec juz obowiazywal')
 })
+
+test('timelineTicks: start pod koniec miesiąca nie nakłada dwóch podpisów na siebie', async () => {
+  const { timelineTicks } = await import('../src/utils/habitStats.js')
+  const osie = timelineTicks('2026-03-26', '2026-08-20')
+  assert.equal(osie[0].label, 'kwi')
+  for (let i = 1; i < osie.length; i++) assert.ok(osie[i].leftPct - osie[i - 1].leftPct >= 8)
+  assert.equal(timelineTicks('2026-03-02', '2026-08-20')[0].label, 'mar')
+})

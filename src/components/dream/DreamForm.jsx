@@ -1,4 +1,5 @@
 import PersonBubble from '../PersonBubble'
+import PoleDaty from '../PoleDaty'
 import { db } from '../../firebase/config'
 import { personForms } from '../../utils/dreams'
 import { formaZnana, maTresc, noweTagi, odepnijWTresci, polaSnu, senDoZapisu } from '../../utils/dreamRecord'
@@ -157,7 +158,7 @@ export default function DreamForm({ user, categories, emotions: emotionList, peo
 
           <div className="form-group">
             <label>Data</label>
-            <input type="date" className="form-input" value={date} onChange={e => ustaw('date', e.target.value)} max={TODAY()} />
+            <PoleDaty value={date} onChange={v => ustaw('date', v)} max={TODAY()} />
           </div>
 
           <div className="form-group">

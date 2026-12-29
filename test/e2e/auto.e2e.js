@@ -24,7 +24,7 @@ async function tankuj(strona, { paliwo, litry, kwota, licznik, pelny = true }) {
   await strona.locator('#auto-litry').fill(litry)
   await strona.locator('#auto-kwota').fill(kwota)
   if (licznik) await strona.locator('#auto-licznik').fill(licznik)
-  if (!pelny) await strona.locator('.modal .mood-switch').click()
+  if (!pelny) await strona.locator('.modal .mood-switch', { hasText: 'Do pełna' }).click()
   await strona.locator('.modal .btn-save').click()
   await strona.waitForTimeout(400)
   assert.equal(await strona.locator('.modal-overlay').count(), 0, 'okno tankowania nie zamknęło się po zapisie')
@@ -125,4 +125,94 @@ test('wygląd na komputerze: nic nie nachodzi i nie wystaje (dane demo)', async 
   }
   assert.deepEqual(bledy, [])
   await strona.close()
+})
+
+test('auto na olej: bez pytania o paliwo, z rabatem i kolorem', async () => {
+  const { strona, bledy } = await pusteAuto(MALY_TELEFON)
+  await strona.locator('[role=tab]', { hasText: 'Auto' }).last().click()
+  await strona.locator('#auto-nazwa').fill('Octavia')
+  await strona.locator('.auto-dane [role=tab]', { hasText: 'Diesel' }).click()
+  await strona.locator('.auto-nadwozie', { hasText: 'Kombi' }).click()
+  await strona.locator('.auto-kolor[aria-label="czerwony"]').click()
+  assert.equal(await wystajeWBok(strona), false, `coś wystaje w bok: ${await coWystaje(strona)}`)
+  await strona.locator('.auto-dane .btn-save').click(); await strona.waitForTimeout(400)
+  assert.equal(await strona.locator('.auto-chip .auto-sylwetka path').first().getAttribute('fill'), '#D7262E')
+
+  await strona.locator('.hdr-btn.accent:visible').first().click()
+  await strona.locator('.modal .mood-switch', { hasText: 'Rabat' }).click()
+  assert.equal(await strona.locator('.modal [role=tab]', { hasText: 'Benzyna' }).count(), 0, 'przy dieslu nie pytamy o paliwo')
+  await strona.locator('#auto-litry').fill('40')
+  await strona.locator('#auto-cena').fill('6,50')
+  await strona.locator('#auto-rabat').fill('0,30')
+  assert.equal(await strona.locator('#auto-kwota').inputValue(), '248')
+  assert.deepEqual(await nakladanie(strona, '.modal'), [])
+  await strona.locator('.modal .btn-save').click(); await strona.waitForTimeout(400)
+  await strona.locator('[role=tab]', { hasText: 'Paliwo' }).click()
+  assert.match(await strona.locator('.auto-row').innerText(), /248,00 zł[\s\S]*ON[\s\S]*6,20 zł\/l[\s\S]*rabat 12,00 zł/)
+  assert.deepEqual(bledy, [])
+  await strona.close()
+})
+
+test('dwa auta: osobne wpisy, zmiana głównego, usunięcie z wpisami', async () => {
+  const { strona, bledy } = await pusteAuto(MALY_TELEFON)
+  await tankuj(strona, { paliwo: 'Gaz', litry: '40', kwota: '120', licznik: '50000' })
+  await strona.locator('.auto-chip.dodaj').click()
+  await strona.locator('#auto-nazwa').fill('Drugie')
+  await strona.locator('.auto-dane [role=tab]', { hasText: /^Benzyna$/ }).click()
+  await strona.locator('.auto-dane .btn-save').click(); await strona.waitForTimeout(400)
+  await strona.locator('.auto-glowne', { hasText: 'Ustaw jako główne' }).click(); await strona.waitForTimeout(300)
+
+  // po ponownym wejściu otwiera się główne, a nowe tankowanie idzie do niego
+  await strona.reload({ waitUntil: 'networkidle' }); await strona.waitForTimeout(700)
+  assert.match(await strona.locator('.auto-chip.on').innerText(), /Drugie/)
+  assert.equal(await strona.locator('.auto-row').count(), 0)
+  await tankuj(strona, { litry: '30', kwota: '180', licznik: '9000' })
+  assert.match(await strona.locator('.auto-row').innerText(), /30,0 l/)
+  await strona.locator('.auto-chip', { hasText: 'Moje auto' }).click()
+  assert.match(await strona.locator('.auto-row').innerText(), /40,0 l/)
+
+  await strona.locator('.auto-chip', { hasText: 'Drugie' }).click()
+  await strona.locator('[role=tab]', { hasText: 'Auto' }).last().click()
+  await strona.getByRole('button', { name: 'Usuń to auto' }).click()
+  await strona.locator('.modal').getByRole('button', { name: 'Usuń auto', exact: true }).click(); await strona.waitForTimeout(500)
+  assert.equal(await strona.locator('.auto-chip:not(.dodaj)').count(), 1)
+  await strona.locator('[role=tab]', { hasText: 'Paliwo' }).click()
+  assert.match(await strona.locator('.auto-row').innerText(), /40,0 l/, 'wpisy pierwszego auta zostają')
+  assert.deepEqual(bledy, [])
+  await strona.close()
+})
+
+test('data: rok da się wpisać z klawiatury, a niedokończona blokuje zapis', async () => {
+  const { strona, bledy } = await pusteAuto(MALY_TELEFON)
+  await strona.locator('[role=tab]', { hasText: 'Auto' }).last().click()
+  await strona.locator('#auto-oc').pressSequentially('1503')
+  await strona.locator('#auto-nazwa').fill('Astra')
+  await strona.locator('.auto-dane .btn-save').click(); await strona.waitForTimeout(300)
+  assert.match(await strona.locator('.pole-daty-blad').innerText(), /Wpisz całą datę/)
+  assert.match(await strona.locator('.auto-termin').first().innerText(), /nie ustawiono/)
+  // dotknięcie wypełnionego pola zaznacza całość, więc nową datę pisze się od razu
+  await strona.locator('#auto-nazwa').click()
+  await strona.locator('#auto-oc').click(); await strona.waitForTimeout(100)
+  await strona.keyboard.type('15032031')
+  assert.equal(await strona.locator('#auto-oc').inputValue(), '15.03.2031')
+  // sam rok, poprawiony na końcu wpisanej daty
+  await strona.locator('#auto-oc').press('Backspace')
+  await strona.locator('#auto-oc').pressSequentially('2')
+  await strona.locator('.auto-dane .btn-save').click(); await strona.waitForTimeout(400)
+  assert.match(await strona.locator('.auto-termin', { hasText: 'OC' }).innerText(), /15 mar 2032/)
+  assert.deepEqual(bledy, [])
+  await strona.close()
+})
+
+test('wąski telefon: napisy mieszczą się w przyciskach i zakładkach', async () => {
+  for (const width of [320, 375]) {
+    const { strona } = await otworzModul(ctx, 'auto', { width, height: 740 })
+    await strona.locator('.content-inner [role=tab]', { hasText: 'Auto' }).last().click(); await strona.waitForTimeout(300)
+    const zle = await strona.evaluate(() => [...document.querySelectorAll('.auto button, .auto .pole-daty input[type=text]')]
+      .filter(b => { const r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect(), p = b.getBoundingClientRect()
+        return b.scrollWidth > b.clientWidth + 1 || (t.width > 0 && (t.left < p.left - 1 || t.right > p.right + 1)) })
+      .map(b => b.innerText || b.id))
+    assert.deepEqual(zle, [], `${width}px`)
+    await strona.close()
+  }
 })

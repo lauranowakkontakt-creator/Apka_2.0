@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import PoleDaty from '../PoleDaty'
 import { collection, doc, Timestamp, orderBy, query } from 'firebase/firestore'
 import { addDoc, updateDoc, deleteDoc, setDoc } from '../../utils/zapis'
 import { onSnapshot } from '../../utils/subskrypcje'
@@ -146,11 +147,11 @@ export default function PauseForm({ user, onClose }) {
           <div className="form-row">
             <div className="form-group" style={{ flex: 1 }}>
               <label>Od</label>
-              <input type="date" className="form-input" value={from} onChange={e => setFrom(e.target.value)} />
+              <PoleDaty value={from} onChange={setFrom} />
             </div>
             <div className="form-group" style={{ flex: 1 }}>
               <label>Do</label>
-              <input type="date" className="form-input" value={to} min={from} onChange={e => setTo(e.target.value)} />
+              <PoleDaty value={to} min={from} onChange={setTo} />
             </div>
           </div>
 

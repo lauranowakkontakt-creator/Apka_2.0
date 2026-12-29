@@ -21,7 +21,7 @@ import { dayScore, isRequiredHabit } from '../utils/habitLogic'
 import { gratitudeStats } from '../utils/gratitudeLogic'
 import { wspomnikStats, onThisDay, sortEntries, wspomnieniaWord } from '../utils/wspomnikLogic'
 import { bladSubskrypcji } from '../utils/polaczenie'
-import { spalanie, terminyAuta, fmt1 } from '../utils/carLogic'
+import { PALIWA, spalanie, terminyWszystkich, glowneAuto, wpisyAuta, domyslnePaliwo, fmt1 } from '../utils/carLogic'
 import { podsumowanie as podsumowanieIpl, dawnoTemu, oczyscUkryte } from '../utils/iplLogic'
 import { MODULE_ACCENTS } from '../utils/moduleColors'
 import { dni, odmiana } from '../utils/odmiana'
@@ -112,11 +112,13 @@ export default function Pulpit({ user, onNavigate, visibleIds, onSearch, onSetti
     try { return localStorage.getItem('mw_privateMode') === 'true' } catch { return false }
   })()
 
-  /* ── AUTO ── spalanie gazu (albo benzyny, gdy gazu nie ma) i najbliższy termin */
+  /* ── AUTO ── spalanie głównego auta i najbliższy termin ze wszystkich aut */
   const autoStat = useMemo(() => {
-    const lpg = spalanie(tankowania, 'lpg').srednie, pb = spalanie(tankowania, 'pb').srednie
-    const termin = terminyAuta(auto, today).find(t => t.stan !== 'brak') || null
-    return { glowne: lpg ?? pb, paliwo: lpg != null ? 'gazu' : pb != null ? 'benzyny' : null, termin }
+    const glowneA = glowneAuto(auto), moje = wpisyAuta(tankowania, glowneA.id, auto)
+    const pierwsze = glowneA.naped ? domyslnePaliwo(glowneA) : 'lpg'
+    const wynik = [pierwsze, ...PALIWA.map(p => p.id)].map(id => ({ id, l: spalanie(moje, id).srednie })).find(x => x.l != null)
+    const termin = terminyWszystkich(auto, today).find(t => t.stan !== 'brak') || null
+    return { glowne: wynik?.l ?? null, paliwo: wynik ? { lpg: 'gazu', pb: 'benzyny', on: 'oleju' }[wynik.id] : null, termin }
   }, [tankowania, auto, today])
 
   /* ── IPL ── */

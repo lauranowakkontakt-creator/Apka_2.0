@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import PoleDaty from '../PoleDaty'
 import { collection, orderBy, query, Timestamp, doc, increment } from 'firebase/firestore'
 import { writeBatch } from '../../utils/zapis'
 import { onSnapshot } from '../../utils/subskrypcje'
@@ -219,7 +220,7 @@ export default function TransferForm({ user, onClose }) {
 
             <div className="form-group">
               <label>Data</label>
-              <input type="date" className="form-input" value={date} onChange={e => setDate(e.target.value)} />
+              <PoleDaty value={date} onChange={setDate} />
             </div>
             <div className="form-group">
               <label>Komentarz (opcjonalny)</label>

@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import PoleDaty from '../PoleDaty'
 import { format } from 'date-fns'
 import { pl } from 'date-fns/locale'
 import { Rozwijana } from '../Analityka'
@@ -185,11 +186,11 @@ function OkresyZycia({ okresy, zapisz }) {
         <div className="form-row">
           <div className="form-group" style={{ flex: 1 }}>
             <label htmlFor="okres-od">Od</label>
-            <input id="okres-od" type="date" className="form-input" value={from} onChange={e => setFrom(e.target.value)} />
+            <PoleDaty id="okres-od" value={from} onChange={setFrom} />
           </div>
           <div className="form-group" style={{ flex: 1 }}>
             <label htmlFor="okres-do">Do (puste = trwa)</label>
-            <input id="okres-do" type="date" className="form-input" value={to} min={from} onChange={e => setTo(e.target.value)} />
+            <PoleDaty id="okres-do" value={to} min={from} onChange={setTo} />
           </div>
         </div>
         <button type="submit" className="mood-btn-ghost" disabled={!label.trim()}>Dodaj okres</button>

@@ -452,7 +452,15 @@ export function seedDemoData(put, Timestamp) {
   put(base('carFuel'), id('gaz'), { date: isoAgo(3), fuel: 'lpg', liters: 12, price: 36.6, odometer: null, full: false, note: 'Bez licznika — liczy się tylko do wydatków', createdAt: ts(daysAgo(3)) })
   ;[[70, 'Wymiana oleju i filtrów', 380, 148650], [41, 'Opony zimowe — wymiana', 160, 149900], [12, 'Klocki hamulcowe przód', 420, 151300], [200, 'Przegląd instalacji gazowej', 150, null]]
     .forEach(([b, title, cost, odometer]) => put(base('carRepairs'), id('naprawa'), { date: isoAgo(b), title, cost, odometer, note: title.startsWith('Opony') ? 'Letnie w piwnicy, półka po lewej' : '', createdAt: ts(daysAgo(b)) }))
-  put(base('settings'), 'car', { name: 'Opel Astra 1.6 LPG', plate: 'WA 12345', year: '2014', ocDo: iso(new Date(today.getTime() + 18 * DAY)), przegladDo: iso(new Date(today.getTime() + 140 * DAY)), acDo: '', notes: 'Olej 5W-30 · opony 205/55 R16' })
+  put(base('settings'), 'car', { glowne: 'auto1', auta: {
+    auto1: { name: 'Opel Astra 1.6 LPG', plate: 'WA 12345', year: '2014', kolor: '#2F6FB5', nadwozie: 'kombi', naped: 'lpg', domyslne: 'lpg', dodano: 0,
+      ocDo: iso(new Date(today.getTime() + 18 * DAY)), przegladDo: iso(new Date(today.getTime() + 140 * DAY)), acDo: '', notes: 'Olej 5W-30 · opony 205/55 R16' },
+    auto2: { name: 'Skoda Octavia', plate: 'WA 98765', year: '2019', kolor: '#B3262E', nadwozie: 'sedan', naped: 'on', domyslne: 'on', dodano: 1,
+      ocDo: iso(new Date(today.getTime() + 200 * DAY)), przegladDo: '', acDo: '', notes: '' },
+  } })
+  ;[[40, 45, 88100], [22, 41.5, 88850], [5, 43, 89640]].forEach(([b, liters, odometer]) => put(base('carFuel'), id('on'), {
+    carId: 'auto2', date: isoAgo(b), fuel: 'on', liters, listPrice: 6.59, discount: 0.3, discountType: 'litr',
+    price: Math.round(liters * 6.29 * 100) / 100, odometer, full: true, note: '', createdAt: ts(daysAgo(b)) }))
 
   // ── IPL: zabiegi co ~2 tygodnie, owłosienie z czasem maleje ──────────────
   const IPL_NOGI = ['udo-g-p', 'udo-g-l', 'udo-d-p', 'udo-d-l', 'kolano-p', 'kolano-l', 'podudzie-p', 'podudzie-l', 'stopa-p', 'stopa-l']

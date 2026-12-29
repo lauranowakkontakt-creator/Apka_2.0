@@ -1,4 +1,5 @@
 import { db } from '../../firebase/config'
+import PoleDaty from '../PoleDaty'
 import { RECUR_LABEL } from '../../utils/calendarRecurrence'
 import { PRIORITY, RECURRENCE, osobyDoWyboru } from '../../utils/todoLogic'
 import { CatIcon, IconClose, IconPlus, IconTrash } from '../Icons'
@@ -107,7 +108,7 @@ export default function TodoForm({ user, lists, people = [], todos = [], editDat
           </div>
           <div className="form-group">
             <label>Termin (opcjonalnie)</label>
-            <input type="date" className="form-input" value={dueDate} onChange={e => setDueDate(e.target.value)} />
+            <PoleDaty value={dueDate} onChange={setDueDate} />
           </div>
 
           <div className="form-group">

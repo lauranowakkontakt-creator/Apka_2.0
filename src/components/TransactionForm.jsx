@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import PoleDaty from './PoleDaty'
 import { collection, doc, Timestamp, orderBy, query, getDoc, getDocs, limit, increment, deleteField } from 'firebase/firestore'
 import { writeBatch } from '../utils/zapis'
 import { onSnapshot } from '../utils/subskrypcje'
@@ -376,7 +377,7 @@ export default function TransactionForm({ user, onClose, editData, defaultType, 
 
           <div className="form-group">
             <label>Data</label>
-            <input type="date" value={date} onChange={e => setDate(e.target.value)} className="form-input" />
+            <PoleDaty value={date} onChange={setDate} />
           </div>
 
           {error && <p className="form-error">{error}</p>}
