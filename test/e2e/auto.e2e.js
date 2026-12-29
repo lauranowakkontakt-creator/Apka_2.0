@@ -216,3 +216,55 @@ test('wąski telefon: napisy mieszczą się w przyciskach i zakładkach', async 
     await strona.close()
   }
 })
+
+test('zapis danych auta działa mimo ułomnego roku i liczby w roczniku ze starych danych', async () => {
+  const { strona, bledy } = await pusteAuto(MALY_TELEFON)
+  await strona.locator('[role=tab]', { hasText: 'Auto' }).last().click()
+  // zapis bez zmian też odpowiada, zamiast stać wyszarzony
+  await strona.locator('.auto-dane .btn-save').click(); await strona.waitForTimeout(400)
+  assert.match(await strona.locator('body').innerText(), /Dane auta zapisane/)
+  // podmiana na dane, jakie zostawiało dawne pole daty
+  await strona.evaluate(() => {
+    for (const k of Object.keys(localStorage)) {
+      const v = localStorage.getItem(k)
+      if (v.includes('/settings"')) {
+        const o = JSON.parse(v)
+        for (const kol of Object.keys(o)) if (o[kol].car) o[kol].car = { name: 'Astra', year: 2014, ocDo: '0031-01-15', przegladDo: '0202-01-15' }
+        localStorage.setItem(k, JSON.stringify(o))
+      }
+    }
+  })
+  await strona.reload({ waitUntil: 'networkidle' }); await strona.waitForTimeout(700)
+  await strona.locator('[role=tab]', { hasText: 'Auto' }).last().click()
+  assert.equal(await strona.locator('#auto-oc').inputValue(), '15.01.2031')
+  await strona.locator('.auto-kolor[aria-label="czerwony"]').click()
+  // skrócony rok i zapis bez wychodzenia z pola (Enter)
+  await strona.locator('#auto-ac').pressSequentially('15.03.31')
+  await strona.locator('#auto-ac').press('Enter'); await strona.waitForTimeout(700)
+  assert.match(await strona.locator('body').innerText(), /Dane auta zapisane/)
+  assert.match(await strona.locator('.auto-termin', { hasText: 'AC' }).innerText(), /15 mar 2031/)
+  await strona.reload({ waitUntil: 'networkidle' }); await strona.waitForTimeout(700)
+  assert.equal(await strona.locator('.auto-chip path').first().getAttribute('fill'), '#D7262E')
+  assert.deepEqual(bledy, [])
+  await strona.close()
+})
+
+test('statystyki: puste, a z danymi wykres reaguje na dotknięcie i nic nie wystaje', async () => {
+  const pusta = await pusteAuto(MALY_TELEFON)
+  await pusta.strona.locator('[role=tab]', { hasText: 'Statystyki' }).click()
+  assert.match(await pusta.strona.locator('.list-empty').innerText(), /Nie ma jeszcze czego liczyć/)
+  await pusta.strona.close()
+  for (const rozmiar of [{ width: 320, height: 740 }, KOMPUTER]) {
+    const { strona, bledy } = await otworzModul(ctx, 'auto', rozmiar)
+    await strona.locator('.content-inner [role=tab]', { hasText: 'Statystyki' }).click(); await strona.waitForTimeout(500)
+    assert.ok(await strona.locator('.linia-pole').count() >= 3)
+    const pole = strona.locator('.linia-pole').first(), glowka = strona.locator('.linia-cap').first()
+    const przed = await glowka.innerText()
+    await pole.click({ position: { x: 2, y: 40 } })
+    assert.notEqual(await glowka.innerText(), przed, 'dotknięcie pierwszego punktu nie zmieniło opisu')
+    assert.deepEqual(await nakladanie(strona), [])
+    assert.equal(await wystajeWBok(strona), false, `coś wystaje w bok: ${await coWystaje(strona)}`)
+    assert.deepEqual(bledy, [])
+    await strona.close()
+  }
+})

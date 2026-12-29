@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-const { naTekst, zTekstu, zKropkami } = await import('../src/utils/dataTekst.js')
+const { naTekst, naprawRok, zTekstu, zKropkami } = await import('../src/utils/dataTekst.js')
 
 test('data z klawiatury: kropki dochodzą same, rok wpisuje się cyfra po cyfrze', () => {
   let t = ''
@@ -18,4 +18,12 @@ test('data z klawiatury: różne zapisy i daty, których nie ma', () => {
   for (const zla of ['', '29.02.2027', '31.04.2027', '01.13.2027', '15.03.0202', 'abc', '15.03.27']) assert.equal(zTekstu(zla), null, zla)
   assert.equal(zTekstu('15.03.27', { krotkiRok: true }), '2027-03-15')
   assert.equal(naTekst(''), '')
+})
+
+test('ułomny rok ze starego pola: 0027 to 2027, reszta to brak daty', () => {
+  assert.equal(naprawRok('0027-01-15'), '2027-01-15')
+  assert.equal(naTekst('0027-01-15'), '15.01.2027')
+  assert.equal(naprawRok('0202-01-15'), '')
+  assert.equal(naprawRok('2027-01-15'), '2027-01-15')
+  assert.equal(naprawRok(undefined), '')
 })

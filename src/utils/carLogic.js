@@ -10,6 +10,8 @@
 // więc każde paliwo liczymy osobno, ale na ten sam dystans: „9,8 l gazu
 // i 0,9 l benzyny na 100 km”.
 
+import { naprawRok } from './dataTekst.js'
+
 export const PALIWA = [
   { id: 'lpg', label: 'Gaz (LPG)', krotko: 'LPG', color: '#5BB6D9' },
   { id: 'pb',  label: 'Benzyna',   krotko: 'Pb',  color: '#E0B15A' },
@@ -43,11 +45,13 @@ const POLA_AUTA = ['name', 'plate', 'year', 'ocDo', 'przegladDo', 'acDo', 'notes
 const dawneAuto = (u) => Object.fromEntries(POLA_AUTA.filter(p => u?.[p]).map(p => [p, u[p]]))
 const maAuta = (u) => Object.keys(u?.auta || {}).length > 0
 
+const zDatami = (a) => ({ ...a, ...Object.fromEntries(['ocDo', 'przegladDo', 'acDo'].filter(p => a[p]).map(p => [p, naprawRok(a[p])])) })
+
 /** Auta w kolejności dodania; zawsze co najmniej jedno. */
 export function listaAut(ustawienia) {
-  if (!maAuta(ustawienia)) return [{ id: PIERWSZE, ...dawneAuto(ustawienia) }]
+  if (!maAuta(ustawienia)) return [zDatami({ id: PIERWSZE, ...dawneAuto(ustawienia) })]
   return Object.entries(ustawienia.auta)
-    .map(([id, a]) => ({ ...a, id }))
+    .map(([id, a]) => zDatami({ ...a, id }))
     .sort((a, b) => (a.dodano || 0) - (b.dodano || 0) || a.id.localeCompare(b.id))
 }
 export const nazwaAuta = (a) => a?.name || 'Moje auto'
@@ -196,6 +200,59 @@ export function ostatniLicznik(tankowania, naprawy) {
 export function przejechane(tankowania) {
   const l = (tankowania || []).filter(zLicznikiem).map(t => liczba(t.odometer))
   return l.length >= 2 ? Math.max(...l) - Math.min(...l) : 0
+}
+
+// ── Statystyki ───────────────────────────────────────────────────────────────
+const jestData = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '')
+const wgDaty = (a, b) => a.date.localeCompare(b.date)
+
+/** Ceny za litr jednego paliwa w czasie (po rabacie): [{ id, date, v }]. */
+export function cenyWCzasie(tankowania, fuel) {
+  return (tankowania || []).filter(t => t.fuel === fuel && jestData(t.date) && cenaZaLitr(t))
+    .map(t => ({ id: t.id, date: t.date, v: grosze(cenaZaLitr(t)) })).sort(wgDaty)
+}
+
+/** Spalanie jednego paliwa w czasie: [{ id, date, v, km }]. */
+export function spalanieWCzasie(tankowania, fuel) {
+  return spalanie(tankowania, fuel).odcinki.filter(o => jestData(o.date))
+    .map(o => ({ id: o.id, date: o.date, v: o.na100, km: o.km })).sort(wgDaty)
+}
+
+/**
+ * Kilometry rozłożone na dni: między dwoma odczytami licznika po równo, żeby
+ * trasa z przełomu miesięcy nie wpadła w całości do jednego z nich.
+ * Zwraca [{ klucz: 'yyyy-MM-dd', wartosc }]. Cofnięty licznik pomijamy.
+ */
+export function kilometryDni(tankowania, naprawy) {
+  const odczyty = new Map()
+  for (const w of [...(tankowania || []), ...(naprawy || [])]) {
+    if (jestData(w.date) && zLicznikiem(w)) odczyty.set(w.date, Math.max(odczyty.get(w.date) || 0, liczba(w.odometer)))
+  }
+  const lista = [...odczyty].map(([date, km]) => ({ date, km })).sort(wgDaty)
+  const out = []
+  let od = lista[0]
+  for (const doo of lista.slice(1)) {
+    const km = doo.km - od.km
+    if (km < 0) continue
+    const start = Date.parse(od.date), ile = Math.round((Date.parse(doo.date) - start) / 86400000)
+    for (let i = 1; i <= ile; i++) out.push({ klucz: new Date(start + i * 86400000).toISOString().slice(0, 10), wartosc: km / ile })
+    od = doo
+  }
+  return out
+}
+
+/** Rok w liczbach: wydatki, litry, rabaty, kilometry i koszt jednego kilometra. */
+export function rokAuta(tankowania, naprawy, rok) {
+  const wRoku = (d) => String(d || '').startsWith(`${rok}-`)
+  const t = (tankowania || []).filter(x => wRoku(x.date)), n = (naprawy || []).filter(x => wRoku(x.date))
+  const suma = (lista, f) => lista.reduce((s, x) => s + f(x), 0)
+  const paliwoZl = suma(t, x => liczba(x.price)), naprawyZl = suma(n, x => liczba(x.cost))
+  const km = Math.round(suma(kilometryDni(tankowania, naprawy).filter(d => wRoku(d.klucz)), d => d.wartosc))
+  return {
+    paliwo: paliwoZl, naprawy: naprawyZl, razem: paliwoZl + naprawyZl, km, tankowan: t.length,
+    litry: suma(t, x => liczba(x.liters)), rabaty: suma(t, kwotaRabatu),
+    zaKm: km > 0 ? (paliwoZl + naprawyZl) / km : null,
+  }
 }
 
 /**

@@ -1,8 +1,18 @@
 // Data wpisywana z klawiatury: „15.03.2027” ⇄ 'yyyy-MM-dd'.
 
+/**
+ * Dawne pole daty zapisywało niedopisany rok: 0027 zamiast 2027. Taki rok
+ * poprawiamy, a inne sprzed 1900 (np. 0202) traktujemy jak brak daty.
+ */
+export function naprawRok(iso) {
+  const d = String(iso || '')
+  if (/^00\d\d-/.test(d)) return `20${d.slice(2)}`
+  return /^\d{4}-/.test(d) && d < '1900' ? '' : d
+}
+
 /** 'yyyy-MM-dd' → „dd.mm.rrrr” (pusty tekst, gdy to nie data). */
 export function naTekst(iso) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '')
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(naprawRok(iso))
   return m ? `${m[3]}.${m[2]}.${m[1]}` : ''
 }
 

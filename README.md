@@ -5,7 +5,7 @@
 > (dane w `.env.production`), a lokalnie działa na emulatorach.
 
 Osobista aplikacja PWA: budżet, nawyki, to-do, kalendarz, modlitwa, Biblia,
-osoby, sen, wdzięcznik, wspomnik (co Bóg zrobił), nastrój i auto (kilka aut, tankowania benzyny, diesla i gazu ze spalaniem i rabatami,
+osoby, sen, wdzięcznik, wspomnik (co Bóg zrobił), nastrój i auto (kilka aut, tankowania benzyny, diesla i gazu ze spalaniem, rabatami i statystykami,
 naprawy, terminy OC i przeglądu) — w jednym miejscu, na telefonie.
 
 React 18 + Vite + Firebase (Auth i Firestore). Hostowana na GitHub Pages.

@@ -11,6 +11,7 @@ import { IconPlus, IconEdit, IconTrash } from '../Icons'
 import FormularzTankowania from './FormularzTankowania'
 import FormularzNaprawy from './FormularzNaprawy'
 import DaneAuta from './DaneAuta'
+import StatystykiAuta from './StatystykiAuta'
 import WyborAuta from './WyborAuta'
 import { TODAY, dzien } from './wspolne'
 import {
@@ -29,6 +30,7 @@ import {
 const ZAKLADKI = [
   { id: 'paliwo',  label: 'Paliwo' },
   { id: 'naprawy', label: 'Naprawy' },
+  { id: 'staty',   label: 'Statystyki' },
   { id: 'auto',    label: 'Auto' },
 ]
 
@@ -191,6 +193,8 @@ export default function AutoDashboard({ user, setHeaderExtras }) {
           )}
         </>
       )}
+
+      {tab === 'staty' && <StatystykiAuta key={auto.id} tankowania={tankowania} naprawy={naprawy} paliwa={spalania} />}
 
       {tab === 'auto' && (
         <DaneAuta key={dodawanie ? 'nowe' : auto.id} user={user} ustawienia={ustawienia} auto={dodawanie ? null : auto}
