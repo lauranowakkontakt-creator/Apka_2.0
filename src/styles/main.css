@@ -119,6 +119,15 @@ body {
   background: linear-gradient(180deg, var(--bg2), var(--bg));
   display: flex; flex-direction: column; padding: 20px 12px; gap: 4px; z-index: 20;
 }
+/* Lista modułów przewija się sama, gdy okno jest za niskie. Bez tego wystawała
+   poza ekran i przewijała się cała strona razem z górnym paskiem.
+   Ujemny margines: znacznik aktywnej pozycji sięga krawędzi paska bocznego. */
+.sidebar-nav {
+  display: flex; flex-direction: column; gap: 3px;
+  flex: 0 1 auto; min-height: 0; margin: 0 -12px; padding: 0 12px;
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+}
+.sidebar-logo, .sidebar-user { flex-shrink: 0; }
 .sidebar-logo { display: flex; align-items: center; gap: 11px; padding: 4px 8px 20px; }
 .sidebar-logo-mark {
   width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
@@ -146,7 +155,10 @@ body {
 .topbar {
   height: 62px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between;
   padding: 0 clamp(18px, 4vw, 36px); border-bottom: 1px solid var(--border);
-  background: rgba(11,12,18,.75); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); z-index: 10;
+  /* Bez backdrop-filter: treść przewija się POD paskiem w układzie (osobny
+     .content), nie za nim, więc nie ma czego rozmywać. Filtr tylko kosztował,
+     a w Safari psuł rysowanie menu rozwijanego z tego paska. */
+  background: rgba(11,12,18,.75); position: relative; z-index: 10;
 }
 .content { flex: 1; overflow-y: auto; overflow-x: hidden; }
 .content-inner { max-width: 1180px; margin: 0 auto; padding: clamp(20px, 3vw, 32px) clamp(18px, 4vw, 36px) 80px; }
@@ -999,11 +1011,16 @@ select.form-input, select.form-input option { background: var(--bg); color: var(
 .budget-menu-wrap { position: relative; flex-shrink: 0; }
 .budget-menu-btn { width: 36px; height: 36px; background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: var(--r-sm); font-size: 20px; cursor: pointer; transition: all 0.15s; line-height: 1; letter-spacing: 0; }
 .budget-menu-btn.active, .budget-menu-btn:hover { background: var(--surface2); border-color: var(--accent); color: var(--accent); }
-.budget-menu-dropdown { position: absolute; top: calc(100% + 6px); right: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); min-width: 220px; z-index: 150; overflow: hidden; box-shadow: 0 8px 32px rgba(0,0,0,0.4); animation: fadeIn 0.15s ease; }
+.budget-menu-dropdown { position: absolute; top: calc(100% + 6px); right: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); min-width: 220px; z-index: 150; max-height: calc(100dvh - 160px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; box-shadow: 0 8px 32px rgba(0,0,0,0.4); animation: fadeIn 0.15s ease; }
 .budget-menu-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: none; border: none; color: var(--text); font-size: 14px; cursor: pointer; width: 100%; text-align: left; transition: background 0.12s; border-bottom: 1px solid var(--border); }
 .budget-menu-item:last-child { border-bottom: none; }
 .budget-menu-item:hover { background: var(--surface2); }
-.bmi-icon { font-size: 17px; width: 22px; text-align: center; }
+.bmi-icon { font-size: 17px; width: 22px; flex-shrink: 0; display: grid; place-items: center; }
+/* Komputer: nie ma dolnego paska, jest za to miejsce na nazwy w jednej linii */
+@media (min-width: 881px) {
+  .budget-menu-dropdown { max-height: calc(100dvh - 72px); }
+  .bmi-label { white-space: nowrap; }
+}
 .bmi-label { flex: 1; }
 .bmi-toggle { width: 32px; height: 18px; background: var(--border); border-radius: 9px; position: relative; transition: background 0.2s; flex-shrink: 0; }
 .bmi-toggle::after { content: ''; position: absolute; width: 14px; height: 14px; background: white; border-radius: 50%; top: 2px; left: 2px; transition: left 0.2s; }
@@ -2621,6 +2638,11 @@ body { overscroll-behavior-y: none; }
 @media (prefers-reduced-motion: reduce) {
   .rev-bg span { animation: none; }
 }
+/* Na komputerze tło stoi: dwie warstwy większe od okna, animowane bez przerwy,
+   zmuszały przeglądarkę do składania całego ekranu w każdej klatce. */
+@media (min-width: 881px) {
+  .rev-bg span { animation: none; will-change: auto; }
+}
 
 /* Treść modułu ponad tłem; nagłówek/ramka aplikacji przepuszczają kolor */
 .app--glass .main, .app--glass .content { position: relative; z-index: 1; background: transparent; }
@@ -2776,7 +2798,7 @@ body { overscroll-behavior-y: none; }
   --border:   rgba(255,255,255,0.09);
   --border-strong: rgba(255,255,255,0.16);
   /* Pływające listy rozwijane pozostają NIEPRZEZROCZYSTE (nie prześwitują). */
-  --popover-bg: rgba(15,25,26,0.98);
+  --popover-bg: #0f191a;
 }
 /* Przygaszony tekst zlewał się z ciemnym teal — rozjaśniamy sub/muted w całym
    module (nagłówek, treść, modale). Główny --text zostaje bez zmian. */
@@ -2811,9 +2833,10 @@ body { overscroll-behavior-y: none; }
 /* Menu „Więcej" (dropdown) — musi być nieprześwitujące, żeby treść pod nim nie
    przebijała. Solidne, ciemne tło zamiast szklanego tokenu. */
 .app--glass .budget-menu-dropdown {
-  background: rgba(15,25,26,0.96);
+  /* W pełni kryjące i bez backdrop-filter: rozmycie wewnątrz paska, który sam
+     ma rozmycie, w Safari gubi tło i treść strony miesza się z pozycjami menu. */
+  background: #0f191a;
   border-color: rgba(255,255,255,0.12);
-  backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
   box-shadow: 0 18px 48px rgba(0,0,0,0.6);
 }
 .app--glass .budget-menu-item:hover { background: rgba(255,255,255,0.07); }
