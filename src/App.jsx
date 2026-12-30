@@ -303,7 +303,7 @@ export default function App() {
           </div>
         </div>
 
-        <nav style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <nav className="sidebar-nav" aria-label="Moduły">
           {modules.filter(m => !m.hidden).map(m => {
             const modAccent = MODULE_ACCENTS[m.id] || 'var(--primary)'
             const isActive = activeModule === m.id
@@ -322,7 +322,7 @@ export default function App() {
           })}
         </nav>
 
-        <div style={{ marginTop: 'auto', paddingTop: 14, borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div className="sidebar-user" style={{ marginTop: 'auto', paddingTop: 14, borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{ width: 30, height: 30, borderRadius: 99, background: 'var(--surface2)', display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 600, color: 'var(--text-sub)', flexShrink: 0 }}>
             {user?.displayName?.[0]?.toUpperCase() || 'L'}
           </div>
