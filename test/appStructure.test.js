@@ -221,6 +221,8 @@ test('Biblia: reset naprawdę kasuje rozdziały (nie merge pustą mapą)', () =>
   assert.match(reset, /updateDoc\(ref, \{ counts: \{\}/, 'reset musi używać updateDoc')
   assert.ok(!/setDoc\(ref, \{ counts: \{\}[^)]*merge: true/.test(reset),
     'reset nadal kasuje rozdziały przez merge — to nic nie robi')
+  // setDoc bez merge nadpisałby dokument razem z notatkami przy rozdziałach.
+  assert.ok(!/setDoc\(ref/.test(reset), 'reset nie może nadpisywać całego dokumentu — skasowałby notatki')
 })
 
 test('Dziesięcina: niedopłata nie znika razem z pulą', () => {

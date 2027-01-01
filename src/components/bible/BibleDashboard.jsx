@@ -116,8 +116,17 @@ export default function BibleDashboard({ user, setHeaderExtras }) {
     // reset pokazywałby sukces i nie robił nic (a wyczyszczona data startu
     // wracałaby od razu, bo licznik rusza sam przy pierwszym rozdziale).
     // updateDoc podmienia całe pole `counts` na puste. Notatki zostają nietknięte.
-    await updateDoc(ref, { counts: {}, startDate: null, finishedAt: null, updatedAt: serverTimestamp() })
-      .catch(() => setDoc(ref, { counts: {}, startDate: null, finishedAt: null, updatedAt: serverTimestamp() }))
+    // Żadnego zapasowego setDoc bez merge: nadpisałby cały dokument razem
+    // z notatkami przy rozdziałach. Nieudany reset ma tylko dać komunikat.
+    try {
+      await updateDoc(ref, { counts: {}, startDate: null, finishedAt: null, updatedAt: serverTimestamp() })
+    } catch (e) {
+      // Brak dokumentu = nic jeszcze nie odhaczono, więc nie ma czego zerować.
+      if (e?.code !== 'not-found') {
+        toast.error('Nie udało się wyzerować postępów. Spróbuj ponownie.')
+        return
+      }
+    }
     toast.success('Postępy wyzerowane')
   }
 
